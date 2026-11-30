@@ -55,6 +55,7 @@ The current public implementations are:
 ```text
 connectors/telegram/php/
 connectors/private-mail/php/
+tools/crm-core/php/
 tools/rag-prep/php/
 tools/ghost-eval/php/
 tools/nextcloud-talk-connect/php/
@@ -75,6 +76,8 @@ The Telegram connector is built for:
 It connects a user-owned Telegram bot to a user-owned Ghost through Ghost API v2.
 
 Private Mail connects your own email account to two Ghosts. A worker Ghost summarizes new mail and notifies you; a separate autonomous Ghost handles conversations and replies, asking for approval when your rules require it. You can also use its protected mail app to read, write, and organize messages. Consider adding both Ghosts to relevant team or project groups so they can reach the right people and use available shared context. See the [Private Mail guide](docs/private-mail-connector.md) to get started.
+
+CRM Core is a private SQLite CRM for organizations, contacts, opportunities, transactions, and their business diary. Its protected admin app supports record review, corrections, and JSON data import and export. The installer provisions read and write presets for one Ghost. See the [CRM Core module README](tools/crm-core/php/README.md).
 
 The RAG prep tool is built for:
 
@@ -160,6 +163,7 @@ The point is simple: make great things on top of `telmi OS`, not around it.
 - [Quickstart](docs/quickstart.md)
 - [Ghost API v2](docs/ghost-api-v2.md)
 - [Private Mail Connector](docs/private-mail-connector.md)
+- [CRM Core Tool](tools/crm-core/php/README.md)
 - [Self-Hosting PHP](docs/self-hosting-php.md)
 - [RAG Prep Tool](docs/rag-prep-tool.md)
 - [Ghost Eval Tool](docs/ghost-eval-tool.md)

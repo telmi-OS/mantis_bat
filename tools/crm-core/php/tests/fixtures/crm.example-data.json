@@ -1,0 +1,116 @@
+{
+  "format": "crm-data-v1",
+  "records": [
+    {
+      "id": "ORG-000001",
+      "entity": "organization",
+      "attributes": {
+        "name": "Example North Ltd",
+        "description": "Fictional supplier for testing only.",
+        "country": "IE",
+        "categories": [
+          "supplier"
+        ],
+        "status": "identified"
+      }
+    },
+    {
+      "id": "CON-000001",
+      "entity": "contact",
+      "attributes": {
+        "name": "Example Contact",
+        "description": "Fictional professional contact.",
+        "email": "contact@example.invalid"
+      }
+    },
+    {
+      "id": "AFF-000001",
+      "entity": "affiliation",
+      "attributes": {
+        "title": "Commercial contact",
+        "description": "Example Contact works at Example North Ltd.",
+        "role": "Commercial lead",
+        "status": "current"
+      }
+    },
+    {
+      "id": "INI-000001",
+      "entity": "initiative",
+      "attributes": {
+        "title": "Example supplier project",
+        "description": "Synthetic demonstration of relationship management.",
+        "kind": "project",
+        "status": "active"
+      }
+    },
+    {
+      "id": "OPP-000001",
+      "entity": "opportunity",
+      "attributes": {
+        "title": "Example supply agreement",
+        "description": "Potential agreement; no commitment.",
+        "kind": "supply",
+        "status": "identified",
+        "estimated_value": {
+          "amount_minor": 100000,
+          "currency": "EUR"
+        }
+      }
+    },
+    {
+      "id": "DIA-000001",
+      "entity": "diary_entry",
+      "attributes": {
+        "title": "Initial research",
+        "description": "Supplier identified; no communication or commercial commitment yet.",
+        "entry_type": "event",
+        "importance": "normal",
+        "occurred_at": "2026-11-30T12:00:00Z"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "LNK-000001",
+      "type": "affiliation_contact",
+      "from_id": "AFF-000001",
+      "to_id": "CON-000001"
+    },
+    {
+      "id": "LNK-000002",
+      "type": "affiliation_organization",
+      "from_id": "AFF-000001",
+      "to_id": "ORG-000001"
+    },
+    {
+      "id": "LNK-000003",
+      "type": "initiative_context",
+      "from_id": "INI-000001",
+      "to_id": "ORG-000001"
+    },
+    {
+      "id": "LNK-000004",
+      "type": "initiative_context",
+      "from_id": "INI-000001",
+      "to_id": "OPP-000001"
+    },
+    {
+      "id": "LNK-000005",
+      "type": "opportunity_party",
+      "from_id": "OPP-000001",
+      "to_id": "ORG-000001"
+    },
+    {
+      "id": "LNK-000006",
+      "type": "diary_context",
+      "from_id": "DIA-000001",
+      "to_id": "INI-000001"
+    },
+    {
+      "id": "LNK-000007",
+      "type": "diary_context",
+      "from_id": "DIA-000001",
+      "to_id": "OPP-000001"
+    }
+  ]
+}

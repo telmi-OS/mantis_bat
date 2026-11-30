@@ -1,5 +1,14 @@
 {
   "modules": {
+    "tools:crm-core:php": {
+      "title": "CRM Core",
+      "short_description": "A private CRM with linked business records, a chronological diary, JSON import/export, and Ghost tools.",
+      "entrypoint": "install.php",
+      "icon_repo_path": "tools/crm-core/php/public/assets/mantis-mini.svg",
+      "runtime": "php",
+      "install_type": "php-public",
+      "plan_tag": "pro"
+    },
     "tools:ghost-eval:php": {
       "title": "Ghost Eval (PHP)",
       "short_description": "Evaluate a configured telmi OS Ghost through realtime chat and publish Markdown reports to group Files.",

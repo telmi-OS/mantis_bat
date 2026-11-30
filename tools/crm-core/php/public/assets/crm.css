@@ -1,0 +1,11 @@
+.narrow { max-width: 720px; }
+.logout-form { margin-left: auto; }
+.message-list { margin-top: 20px; }
+.crm-links { padding-left: 1.15rem; overflow-wrap: anywhere; }
+.crm-links li { margin: .35rem 0; }
+.record-disclosure { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.record-disclosure summary { cursor: pointer; color: var(--cyan); }
+.record-disclosure pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.record-disclosure code { overflow-wrap: anywhere; }
+.paging { display: flex; gap: 1rem; margin-top: 1rem; }
+textarea { font-family: ui-monospace, monospace; }
