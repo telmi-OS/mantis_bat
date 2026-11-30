@@ -15,6 +15,9 @@ config.local.php
 tools/nextcloud-talk-connect/php/storage/*.sqlite-*
 tools/nextcloud-talk-connect/php/storage/*.log
 tools/nextcloud-talk-connect/php/storage/*.lock
+tools/crm-core/php/storage/*
+!tools/crm-core/php/storage/.gitkeep
+!tools/crm-core/php/storage/.htaccess
 
 # Runtime storage
 *.sqlite

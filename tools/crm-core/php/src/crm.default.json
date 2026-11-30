@@ -1,0 +1,1662 @@
+{
+  "schema_version": "2.0",
+  "domain": {
+    "id": "crm",
+    "name": "Mantis Bat CRM Core",
+    "version": "2.0.0",
+    "description": "Fixed generic CRM model implemented in PHP and SQLite. This JSON is the implementation reference, not an uploaded executable schema or runtime compiler."
+  },
+  "entities": {
+    "organization": {
+      "label": "Organization",
+      "description": "A company, institution, association or other organization relevant to the business. An organization can play multiple roles and participate in multiple initiatives.",
+      "id_prefix": "ORG",
+      "display_field": "name",
+      "mutation_policy": "mutable",
+      "fields": {
+        "name": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this organization in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "country": {
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code when known; omit when uncertain.",
+          "required": false,
+          "searchable": true
+        },
+        "website": {
+          "type": "uri",
+          "description": "Official public website or canonical organization reference.",
+          "required": false,
+          "searchable": false
+        },
+        "categories": {
+          "type": "string_set",
+          "description": "Business roles such as customer, supplier, investor or partner; multiple roles may coexist.",
+          "required": false,
+          "searchable": true
+        },
+        "status": {
+          "type": "enum",
+          "description": "Current relationship-level assessment, not an opportunity outcome.",
+          "required": false,
+          "searchable": true,
+          "values": [
+            {
+              "value": "identified",
+              "description": "Known but not yet engaged."
+            },
+            {
+              "value": "active",
+              "description": "An ongoing relationship exists."
+            },
+            {
+              "value": "inactive",
+              "description": "No current engagement."
+            },
+            {
+              "value": "on_hold",
+              "description": "Intentionally paused."
+            }
+          ]
+        },
+        "external_reference": {
+          "type": "string",
+          "description": "Identifier in an authorized external source, if applicable.",
+          "required": false,
+          "searchable": true
+        },
+        "market": {
+          "type": "string",
+          "description": "Business market or region, independent of the country of incorporation.",
+          "required": false,
+          "searchable": true
+        },
+        "priority": {
+          "type": "string",
+          "description": "Business-assigned priority label such as A, B or H; not an automated ranking.",
+          "required": false,
+          "searchable": true
+        },
+        "qualification": {
+          "type": "text",
+          "description": "Known mandate, eligibility requirements, potential conflicts and outstanding qualification questions; distinguish verified facts from hypotheses.",
+          "required": false,
+          "searchable": true
+        }
+      }
+    },
+    "contact": {
+      "label": "Contact",
+      "description": "An individual person relevant to business relationships. Organizational positions are maintained through affiliations rather than restricting a person to one employer.",
+      "id_prefix": "CON",
+      "display_field": "name",
+      "mutation_policy": "mutable",
+      "fields": {
+        "name": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this contact in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "email": {
+          "type": "string",
+          "description": "Known business email address; do not infer an unverified address.",
+          "required": false,
+          "searchable": true
+        },
+        "phone": {
+          "type": "string",
+          "description": "Known business telephone number, ideally international format.",
+          "required": false,
+          "searchable": false
+        },
+        "preferred_channel": {
+          "type": "string",
+          "description": "Known preferred communication route; this module does not send communications.",
+          "required": false,
+          "searchable": false
+        },
+        "contact_url": {
+          "type": "uri",
+          "description": "Public professional profile or other verified contact route.",
+          "required": false,
+          "searchable": false
+        },
+        "location": {
+          "type": "string",
+          "description": "Business location, when relevant and known.",
+          "required": false,
+          "searchable": true
+        },
+        "verified_at": {
+          "type": "datetime",
+          "description": "When the professional contact details or role were last verified.",
+          "required": false,
+          "searchable": false
+        },
+        "introduction_route": {
+          "type": "text",
+          "description": "Known professional contact or introduction route, including relevant links where appropriate.",
+          "required": false,
+          "searchable": true
+        }
+      }
+    },
+    "affiliation": {
+      "label": "Affiliation",
+      "description": "A contact’s role in an organization, including historical or simultaneous positions. Link exactly one contact and one organization in the same transaction.",
+      "id_prefix": "AFF",
+      "display_field": "title",
+      "mutation_policy": "mutable",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this affiliation in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "role": {
+          "type": "string",
+          "description": "Job title, board role, advisory role or nature of affiliation.",
+          "required": true,
+          "searchable": true
+        },
+        "start_date": {
+          "type": "date",
+          "description": "Known start date for the affiliation.",
+          "required": false,
+          "searchable": false
+        },
+        "end_date": {
+          "type": "date",
+          "description": "Known end date; absent for current or unknown end.",
+          "required": false,
+          "searchable": false
+        },
+        "status": {
+          "type": "enum",
+          "description": "Whether the affiliation is current or historical.",
+          "required": false,
+          "searchable": true,
+          "values": [
+            {
+              "value": "current",
+              "description": "Known to be current."
+            },
+            {
+              "value": "former",
+              "description": "Known to have ended."
+            },
+            {
+              "value": "unverified",
+              "description": "Current status not yet verified."
+            }
+          ]
+        }
+      }
+    },
+    "relationship": {
+      "label": "Relationship",
+      "description": "A business relationship between two or more contacts or organizations, including partnerships, customer relationships or informal connections. It is not identical to an opportunity.",
+      "id_prefix": "REL",
+      "display_field": "title",
+      "mutation_policy": "mutable",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this relationship in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "kind": {
+          "type": "string",
+          "description": "Nature of the relationship, using business-appropriate terminology.",
+          "required": true,
+          "searchable": true
+        },
+        "status": {
+          "type": "enum",
+          "description": "Current relationship condition.",
+          "required": false,
+          "searchable": true,
+          "values": [
+            {
+              "value": "identified",
+              "description": "Potential relationship identified."
+            },
+            {
+              "value": "active",
+              "description": "Relationship currently maintained."
+            },
+            {
+              "value": "on_hold",
+              "description": "Relationship deliberately paused."
+            },
+            {
+              "value": "ended",
+              "description": "Relationship has ended."
+            }
+          ]
+        },
+        "since": {
+          "type": "date",
+          "description": "Known start date of the relationship.",
+          "required": false,
+          "searchable": false
+        }
+      }
+    },
+    "interaction": {
+      "label": "Interaction",
+      "description": "A factual record of a communication or meeting that occurred, or a clearly identified planned interaction. Store references and concise outcomes rather than duplicating entire mailboxes.",
+      "id_prefix": "INT",
+      "display_field": "title",
+      "mutation_policy": "mutable",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this interaction in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "channel": {
+          "type": "enum",
+          "description": "Communication medium.",
+          "required": true,
+          "searchable": true,
+          "values": [
+            {
+              "value": "email",
+              "description": "Email correspondence."
+            },
+            {
+              "value": "call",
+              "description": "Voice or video call."
+            },
+            {
+              "value": "meeting",
+              "description": "Meeting or event."
+            },
+            {
+              "value": "message",
+              "description": "Chat or other message."
+            },
+            {
+              "value": "other",
+              "description": "Other communication medium."
+            }
+          ]
+        },
+        "direction": {
+          "type": "enum",
+          "description": "Direction of communication.",
+          "required": false,
+          "searchable": true,
+          "values": [
+            {
+              "value": "inbound",
+              "description": "Received from another party."
+            },
+            {
+              "value": "outbound",
+              "description": "Sent to another party."
+            },
+            {
+              "value": "mutual",
+              "description": "Two-way discussion."
+            }
+          ]
+        },
+        "status": {
+          "type": "enum",
+          "description": "Whether the interaction actually took place.",
+          "required": true,
+          "searchable": true,
+          "values": [
+            {
+              "value": "planned",
+              "description": "Not yet executed."
+            },
+            {
+              "value": "completed",
+              "description": "Actually occurred."
+            },
+            {
+              "value": "cancelled",
+              "description": "Did not occur."
+            }
+          ]
+        },
+        "occurred_at": {
+          "type": "datetime",
+          "description": "Actual or planned time, interpreted together with status.",
+          "required": false,
+          "searchable": false
+        },
+        "outcome": {
+          "type": "text",
+          "description": "Concise factual outcome, if known.",
+          "required": false,
+          "searchable": false
+        },
+        "external_reference": {
+          "type": "string",
+          "description": "Stable reference to original email, meeting or other source, if available.",
+          "required": false,
+          "searchable": true
+        }
+      }
+    },
+    "opportunity": {
+      "label": "Opportunity",
+      "description": "A potential commercial or strategic outcome that can be associated with an initiative and multiple counterparties. A won opportunity is not proof of money received.",
+      "id_prefix": "OPP",
+      "display_field": "title",
+      "mutation_policy": "mutable",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this opportunity in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "kind": {
+          "type": "string",
+          "description": "Type of potential outcome, e.g. sale, license, distribution or partnership.",
+          "required": true,
+          "searchable": true
+        },
+        "status": {
+          "type": "enum",
+          "description": "Current opportunity stage; not a hardcoded workflow.",
+          "required": true,
+          "searchable": true,
+          "values": [
+            {
+              "value": "identified",
+              "description": "Potential outcome identified through research."
+            },
+            {
+              "value": "eligibility_confirmed",
+              "description": "Relevant eligibility criteria confirmed."
+            },
+            {
+              "value": "contacted",
+              "description": "Actual outreach sent."
+            },
+            {
+              "value": "responded",
+              "description": "Actual response received."
+            },
+            {
+              "value": "meeting",
+              "description": "Meeting arranged or held; details in Interaction."
+            },
+            {
+              "value": "qualified",
+              "description": "Potential outcome qualified on evidence."
+            },
+            {
+              "value": "proposal",
+              "description": "Proposal made or received."
+            },
+            {
+              "value": "diligence",
+              "description": "Due diligence underway."
+            },
+            {
+              "value": "negotiation",
+              "description": "Terms under negotiation."
+            },
+            {
+              "value": "terms",
+              "description": "Initial terms agreed or documented; not a signed definitive transaction."
+            },
+            {
+              "value": "signed",
+              "description": "Definitive agreement signed; not necessarily settled."
+            },
+            {
+              "value": "won",
+              "description": "Commercial outcome won; not necessarily cash received."
+            },
+            {
+              "value": "lost",
+              "description": "Opportunity closed unsuccessfully."
+            },
+            {
+              "value": "declined",
+              "description": "Counterparty declined."
+            },
+            {
+              "value": "on_hold",
+              "description": "Intentionally paused or eligibility unresolved."
+            }
+          ]
+        },
+        "estimated_value": {
+          "type": "money",
+          "description": "Estimated monetary value, not agreed or received money.",
+          "required": false,
+          "searchable": false
+        },
+        "expected_close": {
+          "type": "date",
+          "description": "Expected closing date, if known; not a guarantee.",
+          "required": false,
+          "searchable": false
+        },
+        "external_board_reference": {
+          "type": "string",
+          "description": "Optional reference to a native telmi OS Board item; does not create or schedule a task.",
+          "required": false,
+          "searchable": false
+        },
+        "decision_date": {
+          "type": "date",
+          "description": "Next known decision date, not a calendar event or automated deadline.",
+          "required": false,
+          "searchable": false
+        },
+        "decision_owner": {
+          "type": "string",
+          "description": "Name or stable contact ID of the known decision-maker, if established.",
+          "required": false,
+          "searchable": true
+        },
+        "priority": {
+          "type": "string",
+          "description": "Business-assigned priority label, e.g. A, B or H.",
+          "required": false,
+          "searchable": true
+        },
+        "qualification": {
+          "type": "text",
+          "description": "Commercial fit, evidence, remaining eligibility questions, portfolio conflicts and decision constraints.",
+          "required": false,
+          "searchable": true
+        }
+      }
+    },
+    "transaction": {
+      "label": "Transaction",
+      "description": "A recorded financial or nonfinancial transaction or commitment. Distinguish forecast, agreed amounts and verified settlement. This is not a bookkeeping ledger or payment processor.",
+      "id_prefix": "TRX",
+      "display_field": "title",
+      "mutation_policy": "mutable",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this transaction in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "kind": {
+          "type": "string",
+          "description": "Type of transaction or contribution.",
+          "required": true,
+          "searchable": true
+        },
+        "status": {
+          "type": "enum",
+          "description": "Current settlement or execution state.",
+          "required": true,
+          "searchable": true,
+          "values": [
+            {
+              "value": "expected",
+              "description": "Anticipated but not agreed."
+            },
+            {
+              "value": "agreed",
+              "description": "Commitment documented, not necessarily paid."
+            },
+            {
+              "value": "partial",
+              "description": "Partially fulfilled or settled."
+            },
+            {
+              "value": "settled",
+              "description": "Fulfilment or settlement confirmed."
+            },
+            {
+              "value": "cancelled",
+              "description": "Transaction cancelled."
+            }
+          ]
+        },
+        "agreed_amount": {
+          "type": "money",
+          "description": "Agreed monetary amount, where applicable.",
+          "required": false,
+          "searchable": false
+        },
+        "received_amount": {
+          "type": "money",
+          "description": "Actual verified cash received; never use estimates here.",
+          "required": false,
+          "searchable": false
+        },
+        "direction": {
+          "type": "enum",
+          "description": "Direction of value transfer.",
+          "required": false,
+          "searchable": true,
+          "values": [
+            {
+              "value": "incoming",
+              "description": "Value received by the business."
+            },
+            {
+              "value": "outgoing",
+              "description": "Value transferred by the business."
+            },
+            {
+              "value": "noncash",
+              "description": "No cash transfer."
+            }
+          ]
+        },
+        "occurred_at": {
+          "type": "datetime",
+          "description": "Date and time of verified transaction event when known.",
+          "required": false,
+          "searchable": false
+        },
+        "external_reference": {
+          "type": "string",
+          "description": "Accounting or payment evidence reference, where authorized.",
+          "required": false,
+          "searchable": true
+        }
+      }
+    },
+    "initiative": {
+      "label": "Initiative",
+      "description": "A coordinated undertaking such as a project, campaign or market-entry effort. Connect stakeholders, opportunities and a diary without duplicating scheduling or task management.",
+      "id_prefix": "INI",
+      "display_field": "title",
+      "mutation_policy": "mutable",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this initiative in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "kind": {
+          "type": "string",
+          "description": "Business nature of the initiative, e.g. campaign or project.",
+          "required": true,
+          "searchable": true
+        },
+        "status": {
+          "type": "enum",
+          "description": "Current condition of the undertaking.",
+          "required": true,
+          "searchable": true,
+          "values": [
+            {
+              "value": "planned",
+              "description": "Not yet started."
+            },
+            {
+              "value": "active",
+              "description": "Currently underway."
+            },
+            {
+              "value": "on_hold",
+              "description": "Intentionally paused."
+            },
+            {
+              "value": "completed",
+              "description": "Undertaking concluded."
+            },
+            {
+              "value": "cancelled",
+              "description": "Undertaking abandoned."
+            }
+          ]
+        },
+        "objectives": {
+          "type": "text",
+          "description": "Prose describing intended business outcomes and purpose.",
+          "required": false,
+          "searchable": false
+        },
+        "start_date": {
+          "type": "date",
+          "description": "Known or planned start date.",
+          "required": false,
+          "searchable": false
+        },
+        "end_date": {
+          "type": "date",
+          "description": "Known or planned end date.",
+          "required": false,
+          "searchable": false
+        },
+        "external_board_reference": {
+          "type": "string",
+          "description": "Optional link or ID of a native Board item, not an internal CRM task.",
+          "required": false,
+          "searchable": false
+        }
+      }
+    },
+    "diary_entry": {
+      "label": "Diary entry",
+      "description": "A chronological account of meaningful business events, decisions, observations and their significance. It belongs to the business context, not a Ghost’s personal experience or the technical audit trail. Link at least one context entity.",
+      "id_prefix": "DIA",
+      "display_field": "title",
+      "mutation_policy": "append_only",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this diary entry in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "entry_type": {
+          "type": "enum",
+          "description": "Nature of the narrative.",
+          "required": true,
+          "searchable": true,
+          "values": [
+            {
+              "value": "event",
+              "description": "Something relevant happened."
+            },
+            {
+              "value": "decision",
+              "description": "A decision was made."
+            },
+            {
+              "value": "observation",
+              "description": "An observation or assessment."
+            },
+            {
+              "value": "milestone",
+              "description": "A milestone was reached."
+            },
+            {
+              "value": "correction",
+              "description": "Correction or clarification of an earlier entry."
+            },
+            {
+              "value": "update",
+              "description": "A meaningful progress update."
+            }
+          ]
+        },
+        "importance": {
+          "type": "enum",
+          "description": "Author-assessed relevance, not an automated priority.",
+          "required": false,
+          "searchable": true,
+          "values": [
+            {
+              "value": "low",
+              "description": "Background information."
+            },
+            {
+              "value": "normal",
+              "description": "Relevant business context."
+            },
+            {
+              "value": "high",
+              "description": "Significant decision or event."
+            }
+          ]
+        },
+        "occurred_at": {
+          "type": "datetime",
+          "description": "When the event occurred, which may precede entry creation.",
+          "required": true,
+          "searchable": false
+        },
+        "author_label": {
+          "type": "string",
+          "description": "Optional human-readable author label; authenticated credential identity is separately captured by the core.",
+          "required": false,
+          "searchable": false
+        },
+        "external_reference": {
+          "type": "string",
+          "description": "Optional reference to a source or native telmi OS artifact.",
+          "required": false,
+          "searchable": false
+        }
+      }
+    },
+    "note": {
+      "label": "Note",
+      "description": "A concise annotation relevant to a specific business record, distinct from a chronological diary or general knowledge base.",
+      "id_prefix": "NOT",
+      "display_field": "title",
+      "mutation_policy": "mutable",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this note in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "kind": {
+          "type": "string",
+          "description": "Optional classification of the annotation.",
+          "required": false,
+          "searchable": false
+        }
+      }
+    },
+    "evidence": {
+      "label": "Evidence",
+      "description": "A source or verification reference supporting business facts, qualification or a recorded outcome. It need not contain the underlying confidential document.",
+      "id_prefix": "EVD",
+      "display_field": "title",
+      "mutation_policy": "mutable",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this evidence in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "source_type": {
+          "type": "string",
+          "description": "Nature of the source, e.g. official website, email or file.",
+          "required": true,
+          "searchable": true
+        },
+        "source_url": {
+          "type": "uri",
+          "description": "Authorized source URL when available.",
+          "required": false,
+          "searchable": false
+        },
+        "external_reference": {
+          "type": "string",
+          "description": "Stable source or telmi Files reference when no public URL exists.",
+          "required": false,
+          "searchable": false
+        },
+        "verified_at": {
+          "type": "datetime",
+          "description": "Most recent actual verification time, if verified.",
+          "required": false,
+          "searchable": false
+        },
+        "verification_status": {
+          "type": "enum",
+          "description": "Confidence in the cited source and claim.",
+          "required": true,
+          "searchable": true,
+          "values": [
+            {
+              "value": "unverified",
+              "description": "Not yet independently checked."
+            },
+            {
+              "value": "verified",
+              "description": "Source checked for the stated claim."
+            },
+            {
+              "value": "stale",
+              "description": "Requires rechecking."
+            },
+            {
+              "value": "contradicted",
+              "description": "Evidence conflicts with the claim."
+            }
+          ]
+        }
+      }
+    },
+    "disclosure": {
+      "label": "Disclosure",
+      "description": "A record of information or assets actually shared, or planned to be shared, with specific recipients. The core records the event; it does not grant access or deliver content.",
+      "id_prefix": "DIS",
+      "display_field": "title",
+      "mutation_policy": "mutable",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this disclosure in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "asset_reference": {
+          "type": "string",
+          "description": "Stable identifier or version of the disclosed material.",
+          "required": true,
+          "searchable": true
+        },
+        "status": {
+          "type": "enum",
+          "description": "Whether disclosure actually took place.",
+          "required": true,
+          "searchable": true,
+          "values": [
+            {
+              "value": "planned",
+              "description": "Proposed but not delivered."
+            },
+            {
+              "value": "shared",
+              "description": "Actually made available."
+            },
+            {
+              "value": "revoked",
+              "description": "Access was withdrawn where possible."
+            }
+          ]
+        },
+        "shared_at": {
+          "type": "datetime",
+          "description": "Actual time shared, when applicable.",
+          "required": false,
+          "searchable": false
+        },
+        "expires_at": {
+          "type": "datetime",
+          "description": "Known access expiry, not an enforcement mechanism.",
+          "required": false,
+          "searchable": false
+        },
+        "scope": {
+          "type": "text",
+          "description": "Description of the disclosed scope, restrictions or authorization.",
+          "required": false,
+          "searchable": false
+        },
+        "level": {
+          "type": "string",
+          "description": "Business-defined disclosure tier or classification, e.g. L1 through L4; records sharing, does not grant authorization.",
+          "required": false,
+          "searchable": true
+        }
+      }
+    },
+    "tag": {
+      "label": "Tag",
+      "description": "A reusable classification label that can be associated with multiple business records.",
+      "id_prefix": "TAG",
+      "display_field": "name",
+      "mutation_policy": "mutable",
+      "fields": {
+        "name": {
+          "type": "string",
+          "description": "Human-readable name or title identifying this tag in conversation and record lists.",
+          "required": true,
+          "searchable": true
+        },
+        "description": {
+          "type": "text",
+          "description": "Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.",
+          "required": true,
+          "searchable": true
+        },
+        "category": {
+          "type": "string",
+          "description": "Optional classification namespace or grouping.",
+          "required": false,
+          "searchable": true
+        }
+      }
+    }
+  },
+  "relations": {
+    "affiliation_contact": {
+      "description": "Identifies the individual who holds the role. Exactly one contact is required.",
+      "from": [
+        "affiliation"
+      ],
+      "to": [
+        "contact"
+      ],
+      "targets_per_source": {
+        "min": 1,
+        "max": 1
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "affiliation_organization": {
+      "description": "Identifies the organization in which the role is held. Exactly one organization is required.",
+      "from": [
+        "affiliation"
+      ],
+      "to": [
+        "organization"
+      ],
+      "targets_per_source": {
+        "min": 1,
+        "max": 1
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "relationship_participant": {
+      "description": "Identifies all parties to the relationship; at least two distinct parties are required.",
+      "from": [
+        "relationship"
+      ],
+      "to": [
+        "organization",
+        "contact"
+      ],
+      "targets_per_source": {
+        "min": 2,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "interaction_participant": {
+      "description": "Identifies contacts or organizations participating in the interaction.",
+      "from": [
+        "interaction"
+      ],
+      "to": [
+        "contact",
+        "organization"
+      ],
+      "targets_per_source": {
+        "min": 1,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "interaction_context": {
+      "description": "Connects an interaction to relevant initiatives, opportunities or business relationships.",
+      "from": [
+        "interaction"
+      ],
+      "to": [
+        "initiative",
+        "opportunity",
+        "relationship"
+      ],
+      "targets_per_source": {
+        "min": 0,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "opportunity_party": {
+      "description": "Identifies counterparties associated with a potential outcome.",
+      "from": [
+        "opportunity"
+      ],
+      "to": [
+        "organization",
+        "contact",
+        "relationship"
+      ],
+      "targets_per_source": {
+        "min": 0,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "initiative_context": {
+      "description": "Associates an initiative with its stakeholders, business relationships and potential outcomes.",
+      "from": [
+        "initiative"
+      ],
+      "to": [
+        "organization",
+        "contact",
+        "relationship",
+        "opportunity"
+      ],
+      "targets_per_source": {
+        "min": 0,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "transaction_context": {
+      "description": "Associates a transaction with the opportunity, initiative, relationship or party to which it belongs.",
+      "from": [
+        "transaction"
+      ],
+      "to": [
+        "opportunity",
+        "initiative",
+        "relationship",
+        "organization",
+        "contact"
+      ],
+      "targets_per_source": {
+        "min": 1,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "diary_context": {
+      "description": "Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary.",
+      "from": [
+        "diary_entry"
+      ],
+      "to": [
+        "organization",
+        "contact",
+        "affiliation",
+        "relationship",
+        "interaction",
+        "opportunity",
+        "transaction",
+        "initiative",
+        "disclosure"
+      ],
+      "targets_per_source": {
+        "min": 1,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "diary_supersedes": {
+      "description": "Links a new correction or clarification to an earlier diary entry without rewriting the original.",
+      "from": [
+        "diary_entry"
+      ],
+      "to": [
+        "diary_entry"
+      ],
+      "targets_per_source": {
+        "min": 0,
+        "max": 1
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "note_context": {
+      "description": "Attaches an annotation to the business records it describes.",
+      "from": [
+        "note"
+      ],
+      "to": [
+        "organization",
+        "contact",
+        "affiliation",
+        "relationship",
+        "interaction",
+        "opportunity",
+        "transaction",
+        "initiative",
+        "disclosure",
+        "diary_entry"
+      ],
+      "targets_per_source": {
+        "min": 1,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "evidence_supports": {
+      "description": "Connects source evidence to one or more records whose claims it supports.",
+      "from": [
+        "evidence"
+      ],
+      "to": [
+        "organization",
+        "contact",
+        "affiliation",
+        "relationship",
+        "interaction",
+        "opportunity",
+        "transaction",
+        "initiative",
+        "disclosure",
+        "diary_entry",
+        "note"
+      ],
+      "targets_per_source": {
+        "min": 0,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "disclosure_recipient": {
+      "description": "Identifies recipients of a planned or actual disclosure.",
+      "from": [
+        "disclosure"
+      ],
+      "to": [
+        "organization",
+        "contact"
+      ],
+      "targets_per_source": {
+        "min": 1,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "disclosure_context": {
+      "description": "Associates a disclosure with its relevant business undertaking or opportunity.",
+      "from": [
+        "disclosure"
+      ],
+      "to": [
+        "initiative",
+        "opportunity",
+        "relationship",
+        "interaction"
+      ],
+      "targets_per_source": {
+        "min": 0,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    },
+    "tagged_record": {
+      "description": "Applies a classification to any relevant business record.",
+      "from": [
+        "tag"
+      ],
+      "to": [
+        "organization",
+        "contact",
+        "affiliation",
+        "relationship",
+        "interaction",
+        "opportunity",
+        "transaction",
+        "initiative",
+        "disclosure",
+        "diary_entry",
+        "note",
+        "evidence"
+      ],
+      "targets_per_source": {
+        "min": 0,
+        "max": null
+      },
+      "sources_per_target": {
+        "min": 0,
+        "max": null
+      },
+      "allow_self": false
+    }
+  },
+  "implementation_mode": "fixed_schema",
+  "record_contract": {
+    "metadata": {
+      "id": "Server-assigned stable prefixed ID; explicit existing ID permitted only in protected import.",
+      "entity": "Fixed entity key.",
+      "created_at": "UTC timestamp set by server (import may preserve supplied valid timestamp).",
+      "updated_at": "UTC timestamp set by server.",
+      "archived_at": "UTC timestamp or null.",
+      "version": "Positive integer; increment on change."
+    },
+    "attributes": "Fields in entities[entity].fields. Required fields must be nonempty; omitted optional fields are null/absent.",
+    "links": "Typed records with id, type, from_id, to_id; link direction as defined in relations."
+  },
+  "api": {
+    "base": "api.php",
+    "authentication": "Use existing Private Mail connector authentication pattern; credentials are provisioned as protected static headers, never in prose.",
+    "get_parameters": {
+      "header": "X-CRM-Query",
+      "format": "JSON object; no dynamic URL components."
+    },
+    "post_parameters": "JSON body with Content-Type application/json; no dynamic URL components.",
+    "record_response": {
+      "ok": true,
+      "record": {
+        "id": "ORG-000001",
+        "entity": "organization",
+        "version": 1,
+        "attributes": {
+          "name": "Example",
+          "description": "Synthetic example organization."
+        },
+        "created_at": "2026-11-30T12:00:00Z",
+        "updated_at": "2026-11-30T12:00:00Z",
+        "archived_at": null
+      }
+    },
+    "list_response": {
+      "ok": true,
+      "records": [],
+      "total": 0,
+      "limit": 50,
+      "offset": 0
+    },
+    "error_response": {
+      "ok": false,
+      "error": {
+        "code": "validation_error",
+        "message": "A required field is missing.",
+        "details": []
+      }
+    },
+    "presets": [
+      {
+        "key": "crm_people_read",
+        "name": "CRM – Organizations & Contacts – READ",
+        "method": "GET",
+        "url": "api.php?action=people_read",
+        "entities": [
+          "organization",
+          "contact",
+          "affiliation"
+        ],
+        "description": "Use the fixed GET endpoint. Put all dynamic values in the X-CRM-Query request header as one JSON object. Never append dynamic values to the URL. operation=list requires entity, supports search (case-insensitive substring on searchable text/labels), filters (exact match on declared scalar fields; array fields match a member), updated_since (UTC timestamp, inclusive), include_archived (default false), limit (default 50, maximum 100), offset (default 0); records are ordered by stable ID unless diary chronology is requested. Returns records, total, limit and offset. operation=get requires entity and id, returns one record and its links. Each record includes id, entity, version, attributes, created_at, updated_at and archived_at. Use the returned ID in other CRM calls or native telmi OS Board items.\n\norganization (ORG): A company, institution, association or other organization relevant to the business. An organization can play multiple roles and participate in multiple initiatives. Fields:\nname (string, required): Human-readable name or title identifying this organization in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\ncountry (string, optional): ISO 3166-1 alpha-2 country code when known; omit when uncertain.\nwebsite (uri, optional): Official public website or canonical organization reference.\ncategories (string_set, optional): Business roles such as customer, supplier, investor or partner; multiple roles may coexist.\nstatus (enum, optional): Current relationship-level assessment, not an opportunity outcome. Allowed values: identified = Known but not yet engaged.; active = An ongoing relationship exists.; inactive = No current engagement.; on_hold = Intentionally paused.\nexternal_reference (string, optional): Identifier in an authorized external source, if applicable.\nmarket (string, optional): Business market or region, independent of the country of incorporation.\npriority (string, optional): Business-assigned priority label such as A, B or H; not an automated ranking.\nqualification (text, optional): Known mandate, eligibility requirements, potential conflicts and outstanding qualification questions; distinguish verified facts from hypotheses.\nRelation affiliation_organization: Identifies the organization in which the role is held. Exactly one organization is required. From affiliation to organization. Targets per source 1..1.\nRelation relationship_participant: Identifies all parties to the relationship; at least two distinct parties are required. From relationship to organization, contact. Targets per source 2..many.\nRelation interaction_participant: Identifies contacts or organizations participating in the interaction. From interaction to contact, organization. Targets per source 1..many.\nRelation opportunity_party: Identifies counterparties associated with a potential outcome. From opportunity to organization, contact, relationship. Targets per source 0..many.\nRelation initiative_context: Associates an initiative with its stakeholders, business relationships and potential outcomes. From initiative to organization, contact, relationship, opportunity. Targets per source 0..many.\nRelation transaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact. Targets per source 1..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation disclosure_recipient: Identifies recipients of a planned or actual disclosure. From disclosure to organization, contact. Targets per source 1..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\ncontact (CON): An individual person relevant to business relationships. Organizational positions are maintained through affiliations rather than restricting a person to one employer. Fields:\nname (string, required): Human-readable name or title identifying this contact in conversation and record lists.\nemail (string, optional): Known business email address; do not infer an unverified address.\nphone (string, optional): Known business telephone number, ideally international format.\npreferred_channel (string, optional): Known preferred communication route; this module does not send communications.\ncontact_url (uri, optional): Public professional profile or other verified contact route.\nlocation (string, optional): Business location, when relevant and known.\nverified_at (datetime, optional): When the professional contact details or role were last verified.\nintroduction_route (text, optional): Known professional contact or introduction route, including relevant links where appropriate.\nRelation affiliation_contact: Identifies the individual who holds the role. Exactly one contact is required. From affiliation to contact. Targets per source 1..1.\naffiliation (AFF): A contact’s role in an organization, including historical or simultaneous positions. Link exactly one contact and one organization in the same transaction. Fields:\ntitle (string, required): Human-readable name or title identifying this affiliation in conversation and record lists.\nrole (string, required): Job title, board role, advisory role or nature of affiliation.\nstart_date (date, optional): Known start date for the affiliation.\nend_date (date, optional): Known end date; absent for current or unknown end.\nstatus (enum, optional): Whether the affiliation is current or historical. Allowed values: current = Known to be current.; former = Known to have ended.; unverified = Current status not yet verified.",
+        "example_location": "X-CRM-Query",
+        "example": {
+          "operation": "list",
+          "entity": "organization",
+          "limit": 25
+        }
+      },
+      {
+        "key": "crm_people_write",
+        "name": "CRM – Organizations & Contacts – WRITE",
+        "method": "POST",
+        "url": "api.php?action=people_write",
+        "entities": [
+          "organization",
+          "contact",
+          "affiliation"
+        ],
+        "description": "Use the fixed POST endpoint with a JSON body. operation=create requires entity and attributes; optional links are an array of {type,target_id,direction} where direction is out (new record is from_id) or in (new record is to_id). Create the record and initial links in one SQLite transaction. operation=update requires entity,id,version,attributes; send only changed fields, null clears optional fields. operation=archive requires entity,id,version and marks the record archived without deleting its links or reusing its ID; active lists exclude archived rows. Create/update/archive return ok, the complete committed record and affected links. A stale version returns a conflict with current version. An optional request_id makes retries idempotent; use the same request_id only for the same payload. Errors never represent successful writes. Search before creating when identity is uncertain. Use stable IDs for future calls and native Board references.\n\norganization (ORG): A company, institution, association or other organization relevant to the business. An organization can play multiple roles and participate in multiple initiatives. Fields:\nname (string, required): Human-readable name or title identifying this organization in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\ncountry (string, optional): ISO 3166-1 alpha-2 country code when known; omit when uncertain.\nwebsite (uri, optional): Official public website or canonical organization reference.\ncategories (string_set, optional): Business roles such as customer, supplier, investor or partner; multiple roles may coexist.\nstatus (enum, optional): Current relationship-level assessment, not an opportunity outcome. Allowed values: identified = Known but not yet engaged.; active = An ongoing relationship exists.; inactive = No current engagement.; on_hold = Intentionally paused.\nexternal_reference (string, optional): Identifier in an authorized external source, if applicable.\nmarket (string, optional): Business market or region, independent of the country of incorporation.\npriority (string, optional): Business-assigned priority label such as A, B or H; not an automated ranking.\nqualification (text, optional): Known mandate, eligibility requirements, potential conflicts and outstanding qualification questions; distinguish verified facts from hypotheses.\nRelation affiliation_organization: Identifies the organization in which the role is held. Exactly one organization is required. From affiliation to organization. Targets per source 1..1.\nRelation relationship_participant: Identifies all parties to the relationship; at least two distinct parties are required. From relationship to organization, contact. Targets per source 2..many.\nRelation interaction_participant: Identifies contacts or organizations participating in the interaction. From interaction to contact, organization. Targets per source 1..many.\nRelation opportunity_party: Identifies counterparties associated with a potential outcome. From opportunity to organization, contact, relationship. Targets per source 0..many.\nRelation initiative_context: Associates an initiative with its stakeholders, business relationships and potential outcomes. From initiative to organization, contact, relationship, opportunity. Targets per source 0..many.\nRelation transaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact. Targets per source 1..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation disclosure_recipient: Identifies recipients of a planned or actual disclosure. From disclosure to organization, contact. Targets per source 1..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\ncontact (CON): An individual person relevant to business relationships. Organizational positions are maintained through affiliations rather than restricting a person to one employer. Fields:\nname (string, required): Human-readable name or title identifying this contact in conversation and record lists.\nemail (string, optional): Known business email address; do not infer an unverified address.\nphone (string, optional): Known business telephone number, ideally international format.\npreferred_channel (string, optional): Known preferred communication route; this module does not send communications.\ncontact_url (uri, optional): Public professional profile or other verified contact route.\nlocation (string, optional): Business location, when relevant and known.\nverified_at (datetime, optional): When the professional contact details or role were last verified.\nintroduction_route (text, optional): Known professional contact or introduction route, including relevant links where appropriate.\nRelation affiliation_contact: Identifies the individual who holds the role. Exactly one contact is required. From affiliation to contact. Targets per source 1..1.\naffiliation (AFF): A contact’s role in an organization, including historical or simultaneous positions. Link exactly one contact and one organization in the same transaction. Fields:\ntitle (string, required): Human-readable name or title identifying this affiliation in conversation and record lists.\nrole (string, required): Job title, board role, advisory role or nature of affiliation.\nstart_date (date, optional): Known start date for the affiliation.\nend_date (date, optional): Known end date; absent for current or unknown end.\nstatus (enum, optional): Whether the affiliation is current or historical. Allowed values: current = Known to be current.; former = Known to have ended.; unverified = Current status not yet verified.",
+        "example_location": "body",
+        "example": {
+          "operation": "create",
+          "entity": "organization",
+          "attributes": {
+            "name": "Synthetic example",
+            "description": "Example only."
+          }
+        }
+      },
+      {
+        "key": "crm_business_read",
+        "name": "CRM – Relationships & Opportunities – READ",
+        "method": "GET",
+        "url": "api.php?action=business_read",
+        "entities": [
+          "relationship",
+          "opportunity"
+        ],
+        "description": "Use the fixed GET endpoint. Put all dynamic values in the X-CRM-Query request header as one JSON object. Never append dynamic values to the URL. operation=list requires entity, supports search (case-insensitive substring on searchable text/labels), filters (exact match on declared scalar fields; array fields match a member), updated_since (UTC timestamp, inclusive), include_archived (default false), limit (default 50, maximum 100), offset (default 0); records are ordered by stable ID unless diary chronology is requested. Returns records, total, limit and offset. operation=get requires entity and id, returns one record and its links. Each record includes id, entity, version, attributes, created_at, updated_at and archived_at. Use the returned ID in other CRM calls or native telmi OS Board items.\n\nrelationship (REL): A business relationship between two or more contacts or organizations, including partnerships, customer relationships or informal connections. It is not identical to an opportunity. Fields:\ntitle (string, required): Human-readable name or title identifying this relationship in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nkind (string, required): Nature of the relationship, using business-appropriate terminology.\nstatus (enum, optional): Current relationship condition. Allowed values: identified = Potential relationship identified.; active = Relationship currently maintained.; on_hold = Relationship deliberately paused.; ended = Relationship has ended.\nsince (date, optional): Known start date of the relationship.\nRelation relationship_participant: Identifies all parties to the relationship; at least two distinct parties are required. From relationship to organization, contact. Targets per source 2..many.\nRelation interaction_context: Connects an interaction to relevant initiatives, opportunities or business relationships. From interaction to initiative, opportunity, relationship. Targets per source 0..many.\nRelation opportunity_party: Identifies counterparties associated with a potential outcome. From opportunity to organization, contact, relationship. Targets per source 0..many.\nRelation initiative_context: Associates an initiative with its stakeholders, business relationships and potential outcomes. From initiative to organization, contact, relationship, opportunity. Targets per source 0..many.\nRelation transaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact. Targets per source 1..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation disclosure_context: Associates a disclosure with its relevant business undertaking or opportunity. From disclosure to initiative, opportunity, relationship, interaction. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\nopportunity (OPP): A potential commercial or strategic outcome that can be associated with an initiative and multiple counterparties. A won opportunity is not proof of money received. Fields:\ntitle (string, required): Human-readable name or title identifying this opportunity in conversation and record lists.\nkind (string, required): Type of potential outcome, e.g. sale, license, distribution or partnership.\nstatus (enum, required): Current opportunity stage; not a hardcoded workflow. Allowed values: identified = Potential outcome identified through research.; eligibility_confirmed = Relevant eligibility criteria confirmed.; contacted = Actual outreach sent.; responded = Actual response received.; meeting = Meeting arranged or held; details in Interaction.; qualified = Potential outcome qualified on evidence.; proposal = Proposal made or received.; diligence = Due diligence underway.; negotiation = Terms under negotiation.; terms = Initial terms agreed or documented; not a signed definitive transaction.; signed = Definitive agreement signed; not necessarily settled.; won = Commercial outcome won; not necessarily cash received.; lost = Opportunity closed unsuccessfully.; declined = Counterparty declined.; on_hold = Intentionally paused or eligibility unresolved.\nestimated_value (money, optional): Estimated monetary value, not agreed or received money.\nexpected_close (date, optional): Expected closing date, if known; not a guarantee.\nexternal_board_reference (string, optional): Optional reference to a native telmi OS Board item; does not create or schedule a task.\ndecision_date (date, optional): Next known decision date, not a calendar event or automated deadline.\ndecision_owner (string, optional): Name or stable contact ID of the known decision-maker, if established.\npriority (string, optional): Business-assigned priority label, e.g. A, B or H.\nqualification (text, optional): Commercial fit, evidence, remaining eligibility questions, portfolio conflicts and decision constraints.",
+        "example_location": "X-CRM-Query",
+        "example": {
+          "operation": "list",
+          "entity": "relationship",
+          "limit": 25
+        }
+      },
+      {
+        "key": "crm_business_write",
+        "name": "CRM – Relationships & Opportunities – WRITE",
+        "method": "POST",
+        "url": "api.php?action=business_write",
+        "entities": [
+          "relationship",
+          "opportunity"
+        ],
+        "description": "Use the fixed POST endpoint with a JSON body. operation=create requires entity and attributes; optional links are an array of {type,target_id,direction} where direction is out (new record is from_id) or in (new record is to_id). Create the record and initial links in one SQLite transaction. operation=update requires entity,id,version,attributes; send only changed fields, null clears optional fields. operation=archive requires entity,id,version and marks the record archived without deleting its links or reusing its ID; active lists exclude archived rows. Create/update/archive return ok, the complete committed record and affected links. A stale version returns a conflict with current version. An optional request_id makes retries idempotent; use the same request_id only for the same payload. Errors never represent successful writes. Search before creating when identity is uncertain. Use stable IDs for future calls and native Board references.\n\nrelationship (REL): A business relationship between two or more contacts or organizations, including partnerships, customer relationships or informal connections. It is not identical to an opportunity. Fields:\ntitle (string, required): Human-readable name or title identifying this relationship in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nkind (string, required): Nature of the relationship, using business-appropriate terminology.\nstatus (enum, optional): Current relationship condition. Allowed values: identified = Potential relationship identified.; active = Relationship currently maintained.; on_hold = Relationship deliberately paused.; ended = Relationship has ended.\nsince (date, optional): Known start date of the relationship.\nRelation relationship_participant: Identifies all parties to the relationship; at least two distinct parties are required. From relationship to organization, contact. Targets per source 2..many.\nRelation interaction_context: Connects an interaction to relevant initiatives, opportunities or business relationships. From interaction to initiative, opportunity, relationship. Targets per source 0..many.\nRelation opportunity_party: Identifies counterparties associated with a potential outcome. From opportunity to organization, contact, relationship. Targets per source 0..many.\nRelation initiative_context: Associates an initiative with its stakeholders, business relationships and potential outcomes. From initiative to organization, contact, relationship, opportunity. Targets per source 0..many.\nRelation transaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact. Targets per source 1..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation disclosure_context: Associates a disclosure with its relevant business undertaking or opportunity. From disclosure to initiative, opportunity, relationship, interaction. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\nopportunity (OPP): A potential commercial or strategic outcome that can be associated with an initiative and multiple counterparties. A won opportunity is not proof of money received. Fields:\ntitle (string, required): Human-readable name or title identifying this opportunity in conversation and record lists.\nkind (string, required): Type of potential outcome, e.g. sale, license, distribution or partnership.\nstatus (enum, required): Current opportunity stage; not a hardcoded workflow. Allowed values: identified = Potential outcome identified through research.; eligibility_confirmed = Relevant eligibility criteria confirmed.; contacted = Actual outreach sent.; responded = Actual response received.; meeting = Meeting arranged or held; details in Interaction.; qualified = Potential outcome qualified on evidence.; proposal = Proposal made or received.; diligence = Due diligence underway.; negotiation = Terms under negotiation.; terms = Initial terms agreed or documented; not a signed definitive transaction.; signed = Definitive agreement signed; not necessarily settled.; won = Commercial outcome won; not necessarily cash received.; lost = Opportunity closed unsuccessfully.; declined = Counterparty declined.; on_hold = Intentionally paused or eligibility unresolved.\nestimated_value (money, optional): Estimated monetary value, not agreed or received money.\nexpected_close (date, optional): Expected closing date, if known; not a guarantee.\nexternal_board_reference (string, optional): Optional reference to a native telmi OS Board item; does not create or schedule a task.\ndecision_date (date, optional): Next known decision date, not a calendar event or automated deadline.\ndecision_owner (string, optional): Name or stable contact ID of the known decision-maker, if established.\npriority (string, optional): Business-assigned priority label, e.g. A, B or H.\nqualification (text, optional): Commercial fit, evidence, remaining eligibility questions, portfolio conflicts and decision constraints.",
+        "example_location": "body",
+        "example": {
+          "operation": "create",
+          "entity": "relationship",
+          "attributes": {
+            "title": "Synthetic example",
+            "description": "Example only.",
+            "kind": "partnership"
+          },
+          "links": [
+            {
+              "type": "relationship_participant",
+              "target_id": "ORG-000001",
+              "direction": "out"
+            },
+            {
+              "type": "relationship_participant",
+              "target_id": "ORG-000002",
+              "direction": "out"
+            }
+          ]
+        }
+      },
+      {
+        "key": "crm_transactions_read",
+        "name": "CRM – Transactions – READ",
+        "method": "GET",
+        "url": "api.php?action=transactions_read",
+        "entities": [
+          "transaction"
+        ],
+        "description": "Use the fixed GET endpoint. Put all dynamic values in the X-CRM-Query request header as one JSON object. Never append dynamic values to the URL. operation=list requires entity, supports search (case-insensitive substring on searchable text/labels), filters (exact match on declared scalar fields; array fields match a member), updated_since (UTC timestamp, inclusive), include_archived (default false), limit (default 50, maximum 100), offset (default 0); records are ordered by stable ID unless diary chronology is requested. Returns records, total, limit and offset. operation=get requires entity and id, returns one record and its links. Each record includes id, entity, version, attributes, created_at, updated_at and archived_at. Use the returned ID in other CRM calls or native telmi OS Board items. Amounts are objects with integer amount_minor and currency (ISO 4217). Do not confuse estimated or agreed amounts with confirmed receipts. A transaction records its cumulative confirmed receipts; update it when further payments arrive rather than creating duplicate cumulative entries. Noncash contributions are not cash.\n\ntransaction (TRX): A recorded financial or nonfinancial transaction or commitment. Distinguish forecast, agreed amounts and verified settlement. This is not a bookkeeping ledger or payment processor. Fields:\ntitle (string, required): Human-readable name or title identifying this transaction in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nkind (string, required): Type of transaction or contribution.\nstatus (enum, required): Current settlement or execution state. Allowed values: expected = Anticipated but not agreed.; agreed = Commitment documented, not necessarily paid.; partial = Partially fulfilled or settled.; settled = Fulfilment or settlement confirmed.; cancelled = Transaction cancelled.\nagreed_amount (money, optional): Agreed monetary amount, where applicable.\nreceived_amount (money, optional): Actual verified cash received; never use estimates here.\ndirection (enum, optional): Direction of value transfer. Allowed values: incoming = Value received by the business.; outgoing = Value transferred by the business.; noncash = No cash transfer.\noccurred_at (datetime, optional): Date and time of verified transaction event when known.\nexternal_reference (string, optional): Accounting or payment evidence reference, where authorized.\nRelation transaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact. Targets per source 1..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.",
+        "example_location": "X-CRM-Query",
+        "example": {
+          "operation": "list",
+          "entity": "transaction",
+          "limit": 25
+        }
+      },
+      {
+        "key": "crm_transactions_write",
+        "name": "CRM – Transactions – WRITE",
+        "method": "POST",
+        "url": "api.php?action=transactions_write",
+        "entities": [
+          "transaction"
+        ],
+        "description": "Use the fixed POST endpoint with a JSON body. operation=create requires entity and attributes; optional links are an array of {type,target_id,direction} where direction is out (new record is from_id) or in (new record is to_id). Create the record and initial links in one SQLite transaction. operation=update requires entity,id,version,attributes; send only changed fields, null clears optional fields. operation=archive requires entity,id,version and marks the record archived without deleting its links or reusing its ID; active lists exclude archived rows. Create/update/archive return ok, the complete committed record and affected links. A stale version returns a conflict with current version. An optional request_id makes retries idempotent; use the same request_id only for the same payload. Errors never represent successful writes. Search before creating when identity is uncertain. Use stable IDs for future calls and native Board references. Amounts are objects with integer amount_minor and currency (ISO 4217). Do not confuse estimated or agreed amounts with confirmed receipts. A transaction records its cumulative confirmed receipts; update it when further payments arrive rather than creating duplicate cumulative entries. Noncash contributions are not cash.\n\ntransaction (TRX): A recorded financial or nonfinancial transaction or commitment. Distinguish forecast, agreed amounts and verified settlement. This is not a bookkeeping ledger or payment processor. Fields:\ntitle (string, required): Human-readable name or title identifying this transaction in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nkind (string, required): Type of transaction or contribution.\nstatus (enum, required): Current settlement or execution state. Allowed values: expected = Anticipated but not agreed.; agreed = Commitment documented, not necessarily paid.; partial = Partially fulfilled or settled.; settled = Fulfilment or settlement confirmed.; cancelled = Transaction cancelled.\nagreed_amount (money, optional): Agreed monetary amount, where applicable.\nreceived_amount (money, optional): Actual verified cash received; never use estimates here.\ndirection (enum, optional): Direction of value transfer. Allowed values: incoming = Value received by the business.; outgoing = Value transferred by the business.; noncash = No cash transfer.\noccurred_at (datetime, optional): Date and time of verified transaction event when known.\nexternal_reference (string, optional): Accounting or payment evidence reference, where authorized.\nRelation transaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact. Targets per source 1..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.",
+        "example_location": "body",
+        "example": {
+          "operation": "create",
+          "entity": "transaction",
+          "attributes": {
+            "title": "Synthetic example",
+            "description": "Example only.",
+            "kind": "payment",
+            "status": "expected"
+          },
+          "links": [
+            {
+              "type": "transaction_context",
+              "target_id": "OPP-000001",
+              "direction": "out"
+            }
+          ]
+        }
+      },
+      {
+        "key": "crm_history_read",
+        "name": "CRM – Interactions & Disclosures – READ",
+        "method": "GET",
+        "url": "api.php?action=history_read",
+        "entities": [
+          "interaction",
+          "disclosure"
+        ],
+        "description": "Use the fixed GET endpoint. Put all dynamic values in the X-CRM-Query request header as one JSON object. Never append dynamic values to the URL. operation=list requires entity, supports search (case-insensitive substring on searchable text/labels), filters (exact match on declared scalar fields; array fields match a member), updated_since (UTC timestamp, inclusive), include_archived (default false), limit (default 50, maximum 100), offset (default 0); records are ordered by stable ID unless diary chronology is requested. Returns records, total, limit and offset. operation=get requires entity and id, returns one record and its links. Each record includes id, entity, version, attributes, created_at, updated_at and archived_at. Use the returned ID in other CRM calls or native telmi OS Board items.\n\ninteraction (INT): A factual record of a communication or meeting that occurred, or a clearly identified planned interaction. Store references and concise outcomes rather than duplicating entire mailboxes. Fields:\ntitle (string, required): Human-readable name or title identifying this interaction in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nchannel (enum, required): Communication medium. Allowed values: email = Email correspondence.; call = Voice or video call.; meeting = Meeting or event.; message = Chat or other message.; other = Other communication medium.\ndirection (enum, optional): Direction of communication. Allowed values: inbound = Received from another party.; outbound = Sent to another party.; mutual = Two-way discussion.\nstatus (enum, required): Whether the interaction actually took place. Allowed values: planned = Not yet executed.; completed = Actually occurred.; cancelled = Did not occur.\noccurred_at (datetime, optional): Actual or planned time, interpreted together with status.\noutcome (text, optional): Concise factual outcome, if known.\nexternal_reference (string, optional): Stable reference to original email, meeting or other source, if available.\nRelation interaction_participant: Identifies contacts or organizations participating in the interaction. From interaction to contact, organization. Targets per source 1..many.\nRelation interaction_context: Connects an interaction to relevant initiatives, opportunities or business relationships. From interaction to initiative, opportunity, relationship. Targets per source 0..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation disclosure_context: Associates a disclosure with its relevant business undertaking or opportunity. From disclosure to initiative, opportunity, relationship, interaction. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\ndisclosure (DIS): A record of information or assets actually shared, or planned to be shared, with specific recipients. The core records the event; it does not grant access or deliver content. Fields:\ntitle (string, required): Human-readable name or title identifying this disclosure in conversation and record lists.\nasset_reference (string, required): Stable identifier or version of the disclosed material.\nstatus (enum, required): Whether disclosure actually took place. Allowed values: planned = Proposed but not delivered.; shared = Actually made available.; revoked = Access was withdrawn where possible.\nshared_at (datetime, optional): Actual time shared, when applicable.\nexpires_at (datetime, optional): Known access expiry, not an enforcement mechanism.\nscope (text, optional): Description of the disclosed scope, restrictions or authorization.\nlevel (string, optional): Business-defined disclosure tier or classification, e.g. L1 through L4; records sharing, does not grant authorization.\nRelation disclosure_recipient: Identifies recipients of a planned or actual disclosure. From disclosure to organization, contact. Targets per source 1..many.",
+        "example_location": "X-CRM-Query",
+        "example": {
+          "operation": "list",
+          "entity": "interaction",
+          "limit": 25
+        }
+      },
+      {
+        "key": "crm_history_write",
+        "name": "CRM – Interactions & Disclosures – WRITE",
+        "method": "POST",
+        "url": "api.php?action=history_write",
+        "entities": [
+          "interaction",
+          "disclosure"
+        ],
+        "description": "Use the fixed POST endpoint with a JSON body. operation=create requires entity and attributes; optional links are an array of {type,target_id,direction} where direction is out (new record is from_id) or in (new record is to_id). Create the record and initial links in one SQLite transaction. operation=update requires entity,id,version,attributes; send only changed fields, null clears optional fields. operation=archive requires entity,id,version and marks the record archived without deleting its links or reusing its ID; active lists exclude archived rows. Create/update/archive return ok, the complete committed record and affected links. A stale version returns a conflict with current version. An optional request_id makes retries idempotent; use the same request_id only for the same payload. Errors never represent successful writes. Search before creating when identity is uncertain. Use stable IDs for future calls and native Board references.\n\ninteraction (INT): A factual record of a communication or meeting that occurred, or a clearly identified planned interaction. Store references and concise outcomes rather than duplicating entire mailboxes. Fields:\ntitle (string, required): Human-readable name or title identifying this interaction in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nchannel (enum, required): Communication medium. Allowed values: email = Email correspondence.; call = Voice or video call.; meeting = Meeting or event.; message = Chat or other message.; other = Other communication medium.\ndirection (enum, optional): Direction of communication. Allowed values: inbound = Received from another party.; outbound = Sent to another party.; mutual = Two-way discussion.\nstatus (enum, required): Whether the interaction actually took place. Allowed values: planned = Not yet executed.; completed = Actually occurred.; cancelled = Did not occur.\noccurred_at (datetime, optional): Actual or planned time, interpreted together with status.\noutcome (text, optional): Concise factual outcome, if known.\nexternal_reference (string, optional): Stable reference to original email, meeting or other source, if available.\nRelation interaction_participant: Identifies contacts or organizations participating in the interaction. From interaction to contact, organization. Targets per source 1..many.\nRelation interaction_context: Connects an interaction to relevant initiatives, opportunities or business relationships. From interaction to initiative, opportunity, relationship. Targets per source 0..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation disclosure_context: Associates a disclosure with its relevant business undertaking or opportunity. From disclosure to initiative, opportunity, relationship, interaction. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\ndisclosure (DIS): A record of information or assets actually shared, or planned to be shared, with specific recipients. The core records the event; it does not grant access or deliver content. Fields:\ntitle (string, required): Human-readable name or title identifying this disclosure in conversation and record lists.\nasset_reference (string, required): Stable identifier or version of the disclosed material.\nstatus (enum, required): Whether disclosure actually took place. Allowed values: planned = Proposed but not delivered.; shared = Actually made available.; revoked = Access was withdrawn where possible.\nshared_at (datetime, optional): Actual time shared, when applicable.\nexpires_at (datetime, optional): Known access expiry, not an enforcement mechanism.\nscope (text, optional): Description of the disclosed scope, restrictions or authorization.\nlevel (string, optional): Business-defined disclosure tier or classification, e.g. L1 through L4; records sharing, does not grant authorization.\nRelation disclosure_recipient: Identifies recipients of a planned or actual disclosure. From disclosure to organization, contact. Targets per source 1..many.",
+        "example_location": "body",
+        "example": {
+          "operation": "create",
+          "entity": "interaction",
+          "attributes": {
+            "title": "Synthetic example",
+            "description": "Example only.",
+            "channel": "email",
+            "status": "completed"
+          },
+          "links": [
+            {
+              "type": "interaction_participant",
+              "target_id": "CON-000001",
+              "direction": "out"
+            }
+          ]
+        }
+      },
+      {
+        "key": "crm_diary_read",
+        "name": "CRM – Initiatives & Diary – READ",
+        "method": "GET",
+        "url": "api.php?action=diary_read",
+        "entities": [
+          "initiative",
+          "diary_entry"
+        ],
+        "description": "Use the fixed GET endpoint. Put all dynamic values in the X-CRM-Query request header as one JSON object. Never append dynamic values to the URL. operation=list requires entity, supports search (case-insensitive substring on searchable text/labels), filters (exact match on declared scalar fields; array fields match a member), updated_since (UTC timestamp, inclusive), include_archived (default false), limit (default 50, maximum 100), offset (default 0); records are ordered by stable ID unless diary chronology is requested. Returns records, total, limit and offset. operation=get requires entity and id, returns one record and its links. Each record includes id, entity, version, attributes, created_at, updated_at and archived_at. Use the returned ID in other CRM calls or native telmi OS Board items. For operation=list with entity=diary_entry, context_id retrieves entries linked via diary_context (including historical links); optional occurred_from, occurred_to, entry_type and importance filters. Sort by occurred_at ascending then ID; return linked contexts and supersession references.\n\ninitiative (INI): A coordinated undertaking such as a project, campaign or market-entry effort. Connect stakeholders, opportunities and a diary without duplicating scheduling or task management. Fields:\ntitle (string, required): Human-readable name or title identifying this initiative in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nkind (string, required): Business nature of the initiative, e.g. campaign or project.\nstatus (enum, required): Current condition of the undertaking. Allowed values: planned = Not yet started.; active = Currently underway.; on_hold = Intentionally paused.; completed = Undertaking concluded.; cancelled = Undertaking abandoned.\nobjectives (text, optional): Prose describing intended business outcomes and purpose.\nstart_date (date, optional): Known or planned start date.\nend_date (date, optional): Known or planned end date.\nexternal_board_reference (string, optional): Optional link or ID of a native Board item, not an internal CRM task.\nRelation interaction_context: Connects an interaction to relevant initiatives, opportunities or business relationships. From interaction to initiative, opportunity, relationship. Targets per source 0..many.\nRelation initiative_context: Associates an initiative with its stakeholders, business relationships and potential outcomes. From initiative to organization, contact, relationship, opportunity. Targets per source 0..many.\nRelation transaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact. Targets per source 1..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation disclosure_context: Associates a disclosure with its relevant business undertaking or opportunity. From disclosure to initiative, opportunity, relationship, interaction. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\ndiary_entry (DIA): A chronological account of meaningful business events, decisions, observations and their significance. It belongs to the business context, not a Ghost’s personal experience or the technical audit trail. Link at least one context entity. Fields:\ntitle (string, required): Human-readable name or title identifying this diary entry in conversation and record lists.\nentry_type (enum, required): Nature of the narrative. Allowed values: event = Something relevant happened.; decision = A decision was made.; observation = An observation or assessment.; milestone = A milestone was reached.; correction = Correction or clarification of an earlier entry.; update = A meaningful progress update.\nimportance (enum, optional): Author-assessed relevance, not an automated priority. Allowed values: low = Background information.; normal = Relevant business context.; high = Significant decision or event.\noccurred_at (datetime, required): When the event occurred, which may precede entry creation.\nauthor_label (string, optional): Optional human-readable author label; authenticated credential identity is separately captured by the core.\nexternal_reference (string, optional): Optional reference to a source or native telmi OS artifact.\nRelation diary_supersedes: Links a new correction or clarification to an earlier diary entry without rewriting the original. From diary_entry to diary_entry. Targets per source 0..1.",
+        "example_location": "X-CRM-Query",
+        "example": {
+          "operation": "list",
+          "entity": "initiative",
+          "limit": 25
+        }
+      },
+      {
+        "key": "crm_diary_write",
+        "name": "CRM – Initiatives & Diary – WRITE",
+        "method": "POST",
+        "url": "api.php?action=diary_write",
+        "entities": [
+          "initiative",
+          "diary_entry"
+        ],
+        "description": "Use the fixed POST endpoint with a JSON body. operation=create requires entity and attributes; optional links are an array of {type,target_id,direction} where direction is out (new record is from_id) or in (new record is to_id). Create the record and initial links in one SQLite transaction. operation=update requires entity,id,version,attributes; send only changed fields, null clears optional fields. operation=archive requires entity,id,version and marks the record archived without deleting its links or reusing its ID; active lists exclude archived rows. Create/update/archive return ok, the complete committed record and affected links. A stale version returns a conflict with current version. An optional request_id makes retries idempotent; use the same request_id only for the same payload. Errors never represent successful writes. Search before creating when identity is uncertain. Use stable IDs for future calls and native Board references. Diary entries are append-only: create with occurred_at and at least one outgoing diary_context link. To correct, create a new correction with diary_supersedes pointing to the original and the same original context links; do not edit or archive diary entries or remove their original context links.\n\ninitiative (INI): A coordinated undertaking such as a project, campaign or market-entry effort. Connect stakeholders, opportunities and a diary without duplicating scheduling or task management. Fields:\ntitle (string, required): Human-readable name or title identifying this initiative in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nkind (string, required): Business nature of the initiative, e.g. campaign or project.\nstatus (enum, required): Current condition of the undertaking. Allowed values: planned = Not yet started.; active = Currently underway.; on_hold = Intentionally paused.; completed = Undertaking concluded.; cancelled = Undertaking abandoned.\nobjectives (text, optional): Prose describing intended business outcomes and purpose.\nstart_date (date, optional): Known or planned start date.\nend_date (date, optional): Known or planned end date.\nexternal_board_reference (string, optional): Optional link or ID of a native Board item, not an internal CRM task.\nRelation interaction_context: Connects an interaction to relevant initiatives, opportunities or business relationships. From interaction to initiative, opportunity, relationship. Targets per source 0..many.\nRelation initiative_context: Associates an initiative with its stakeholders, business relationships and potential outcomes. From initiative to organization, contact, relationship, opportunity. Targets per source 0..many.\nRelation transaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact. Targets per source 1..many.\nRelation diary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure. Targets per source 1..many.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation disclosure_context: Associates a disclosure with its relevant business undertaking or opportunity. From disclosure to initiative, opportunity, relationship, interaction. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\ndiary_entry (DIA): A chronological account of meaningful business events, decisions, observations and their significance. It belongs to the business context, not a Ghost’s personal experience or the technical audit trail. Link at least one context entity. Fields:\ntitle (string, required): Human-readable name or title identifying this diary entry in conversation and record lists.\nentry_type (enum, required): Nature of the narrative. Allowed values: event = Something relevant happened.; decision = A decision was made.; observation = An observation or assessment.; milestone = A milestone was reached.; correction = Correction or clarification of an earlier entry.; update = A meaningful progress update.\nimportance (enum, optional): Author-assessed relevance, not an automated priority. Allowed values: low = Background information.; normal = Relevant business context.; high = Significant decision or event.\noccurred_at (datetime, required): When the event occurred, which may precede entry creation.\nauthor_label (string, optional): Optional human-readable author label; authenticated credential identity is separately captured by the core.\nexternal_reference (string, optional): Optional reference to a source or native telmi OS artifact.\nRelation diary_supersedes: Links a new correction or clarification to an earlier diary entry without rewriting the original. From diary_entry to diary_entry. Targets per source 0..1.",
+        "example_location": "body",
+        "example": {
+          "operation": "create",
+          "entity": "initiative",
+          "attributes": {
+            "title": "Synthetic example",
+            "description": "Example only.",
+            "kind": "project",
+            "status": "active"
+          }
+        }
+      },
+      {
+        "key": "crm_context_read",
+        "name": "CRM – Notes, Evidence & Tags – READ",
+        "method": "GET",
+        "url": "api.php?action=context_read",
+        "entities": [
+          "note",
+          "evidence",
+          "tag"
+        ],
+        "description": "Use the fixed GET endpoint. Put all dynamic values in the X-CRM-Query request header as one JSON object. Never append dynamic values to the URL. operation=list requires entity, supports search (case-insensitive substring on searchable text/labels), filters (exact match on declared scalar fields; array fields match a member), updated_since (UTC timestamp, inclusive), include_archived (default false), limit (default 50, maximum 100), offset (default 0); records are ordered by stable ID unless diary chronology is requested. Returns records, total, limit and offset. operation=get requires entity and id, returns one record and its links. Each record includes id, entity, version, attributes, created_at, updated_at and archived_at. Use the returned ID in other CRM calls or native telmi OS Board items.\n\nnote (NOT): A concise annotation relevant to a specific business record, distinct from a chronological diary or general knowledge base. Fields:\ntitle (string, required): Human-readable name or title identifying this note in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nkind (string, optional): Optional classification of the annotation.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\nevidence (EVD): A source or verification reference supporting business facts, qualification or a recorded outcome. It need not contain the underlying confidential document. Fields:\ntitle (string, required): Human-readable name or title identifying this evidence in conversation and record lists.\nsource_type (string, required): Nature of the source, e.g. official website, email or file.\nsource_url (uri, optional): Authorized source URL when available.\nexternal_reference (string, optional): Stable source or telmi Files reference when no public URL exists.\nverified_at (datetime, optional): Most recent actual verification time, if verified.\nverification_status (enum, required): Confidence in the cited source and claim. Allowed values: unverified = Not yet independently checked.; verified = Source checked for the stated claim.; stale = Requires rechecking.; contradicted = Evidence conflicts with the claim.\ntag (TAG): A reusable classification label that can be associated with multiple business records. Fields:\nname (string, required): Human-readable name or title identifying this tag in conversation and record lists.\ncategory (string, optional): Optional classification namespace or grouping.",
+        "example_location": "X-CRM-Query",
+        "example": {
+          "operation": "list",
+          "entity": "note",
+          "limit": 25
+        }
+      },
+      {
+        "key": "crm_context_write",
+        "name": "CRM – Notes, Evidence & Tags – WRITE",
+        "method": "POST",
+        "url": "api.php?action=context_write",
+        "entities": [
+          "note",
+          "evidence",
+          "tag"
+        ],
+        "description": "Use the fixed POST endpoint with a JSON body. operation=create requires entity and attributes; optional links are an array of {type,target_id,direction} where direction is out (new record is from_id) or in (new record is to_id). Create the record and initial links in one SQLite transaction. operation=update requires entity,id,version,attributes; send only changed fields, null clears optional fields. operation=archive requires entity,id,version and marks the record archived without deleting its links or reusing its ID; active lists exclude archived rows. Create/update/archive return ok, the complete committed record and affected links. A stale version returns a conflict with current version. An optional request_id makes retries idempotent; use the same request_id only for the same payload. Errors never represent successful writes. Search before creating when identity is uncertain. Use stable IDs for future calls and native Board references.\n\nnote (NOT): A concise annotation relevant to a specific business record, distinct from a chronological diary or general knowledge base. Fields:\ntitle (string, required): Human-readable name or title identifying this note in conversation and record lists.\ndescription (text, required): Meaningful prose describing this individual record and its business context; distinguish known facts from interpretation and unknowns.\nkind (string, optional): Optional classification of the annotation.\nRelation note_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry. Targets per source 1..many.\nRelation evidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note. Targets per source 0..many.\nRelation tagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence. Targets per source 0..many.\nevidence (EVD): A source or verification reference supporting business facts, qualification or a recorded outcome. It need not contain the underlying confidential document. Fields:\ntitle (string, required): Human-readable name or title identifying this evidence in conversation and record lists.\nsource_type (string, required): Nature of the source, e.g. official website, email or file.\nsource_url (uri, optional): Authorized source URL when available.\nexternal_reference (string, optional): Stable source or telmi Files reference when no public URL exists.\nverified_at (datetime, optional): Most recent actual verification time, if verified.\nverification_status (enum, required): Confidence in the cited source and claim. Allowed values: unverified = Not yet independently checked.; verified = Source checked for the stated claim.; stale = Requires rechecking.; contradicted = Evidence conflicts with the claim.\ntag (TAG): A reusable classification label that can be associated with multiple business records. Fields:\nname (string, required): Human-readable name or title identifying this tag in conversation and record lists.\ncategory (string, optional): Optional classification namespace or grouping.",
+        "example_location": "body",
+        "example": {
+          "operation": "create",
+          "entity": "note",
+          "attributes": {
+            "title": "Synthetic example",
+            "description": "Example only."
+          },
+          "links": [
+            {
+              "type": "note_context",
+              "target_id": "ORG-000001",
+              "direction": "out"
+            }
+          ]
+        }
+      },
+      {
+        "key": "crm_links_read",
+        "name": "CRM – Links – READ",
+        "method": "GET",
+        "url": "api.php?action=links_read",
+        "description": "Retrieve existing typed relationships in either direction. Send JSON in X-CRM-Query: operation=list, id (required record ID), optional type, direction (in/out/both, default both), limit, offset. Returns ok, links (each id, type, from_id, to_id), total, limit, offset. Use the linked IDs with the relevant entity read preset. Links are not access grants.\naffiliation_contact: Identifies the individual who holds the role. Exactly one contact is required. From affiliation to contact; targets per source 1..1.\naffiliation_organization: Identifies the organization in which the role is held. Exactly one organization is required. From affiliation to organization; targets per source 1..1.\nrelationship_participant: Identifies all parties to the relationship; at least two distinct parties are required. From relationship to organization, contact; targets per source 2..many.\ninteraction_participant: Identifies contacts or organizations participating in the interaction. From interaction to contact, organization; targets per source 1..many.\ninteraction_context: Connects an interaction to relevant initiatives, opportunities or business relationships. From interaction to initiative, opportunity, relationship; targets per source 0..many.\nopportunity_party: Identifies counterparties associated with a potential outcome. From opportunity to organization, contact, relationship; targets per source 0..many.\ninitiative_context: Associates an initiative with its stakeholders, business relationships and potential outcomes. From initiative to organization, contact, relationship, opportunity; targets per source 0..many.\ntransaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact; targets per source 1..many.\ndiary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure; targets per source 1..many.\ndiary_supersedes: Links a new correction or clarification to an earlier diary entry without rewriting the original. From diary_entry to diary_entry; targets per source 0..1.\nnote_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry; targets per source 1..many.\nevidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note; targets per source 0..many.\ndisclosure_recipient: Identifies recipients of a planned or actual disclosure. From disclosure to organization, contact; targets per source 1..many.\ndisclosure_context: Associates a disclosure with its relevant business undertaking or opportunity. From disclosure to initiative, opportunity, relationship, interaction; targets per source 0..many.\ntagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence; targets per source 0..many.",
+        "example_location": "X-CRM-Query",
+        "example": {
+          "operation": "list",
+          "id": "ORG-000001",
+          "direction": "both"
+        }
+      },
+      {
+        "key": "crm_links_write",
+        "name": "CRM – Links – WRITE",
+        "method": "POST",
+        "url": "api.php?action=links_write",
+        "description": "Create or remove a typed link between existing records. POST operation=create,type,from_id,to_id; or operation=remove,id (link ID). Returns ok and the affected link. Optional request_id is idempotent. Validate endpoint types, duplicates, cardinalities and protected diary context/supersession links. Required links should be included when creating a record. Links are business facts, not permission grants.\naffiliation_contact: Identifies the individual who holds the role. Exactly one contact is required. From affiliation to contact; targets per source 1..1.\naffiliation_organization: Identifies the organization in which the role is held. Exactly one organization is required. From affiliation to organization; targets per source 1..1.\nrelationship_participant: Identifies all parties to the relationship; at least two distinct parties are required. From relationship to organization, contact; targets per source 2..many.\ninteraction_participant: Identifies contacts or organizations participating in the interaction. From interaction to contact, organization; targets per source 1..many.\ninteraction_context: Connects an interaction to relevant initiatives, opportunities or business relationships. From interaction to initiative, opportunity, relationship; targets per source 0..many.\nopportunity_party: Identifies counterparties associated with a potential outcome. From opportunity to organization, contact, relationship; targets per source 0..many.\ninitiative_context: Associates an initiative with its stakeholders, business relationships and potential outcomes. From initiative to organization, contact, relationship, opportunity; targets per source 0..many.\ntransaction_context: Associates a transaction with the opportunity, initiative, relationship or party to which it belongs. From transaction to opportunity, initiative, relationship, organization, contact; targets per source 1..many.\ndiary_context: Attaches a narrative entry to one or more business contexts; retrieving reverse links creates the corresponding diary. From diary_entry to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure; targets per source 1..many.\ndiary_supersedes: Links a new correction or clarification to an earlier diary entry without rewriting the original. From diary_entry to diary_entry; targets per source 0..1.\nnote_context: Attaches an annotation to the business records it describes. From note to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry; targets per source 1..many.\nevidence_supports: Connects source evidence to one or more records whose claims it supports. From evidence to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note; targets per source 0..many.\ndisclosure_recipient: Identifies recipients of a planned or actual disclosure. From disclosure to organization, contact; targets per source 1..many.\ndisclosure_context: Associates a disclosure with its relevant business undertaking or opportunity. From disclosure to initiative, opportunity, relationship, interaction; targets per source 0..many.\ntagged_record: Applies a classification to any relevant business record. From tag to organization, contact, affiliation, relationship, interaction, opportunity, transaction, initiative, disclosure, diary_entry, note, evidence; targets per source 0..many.",
+        "example_location": "body",
+        "example": {
+          "operation": "create",
+          "type": "initiative_context",
+          "from_id": "INI-000001",
+          "to_id": "ORG-000001"
+        }
+      }
+    ]
+  },
+  "import_contract": {
+    "format": "crm-data-v1",
+    "records": "Array of {id,entity,attributes}; optional metadata created_at,updated_at,archived_at,version may be preserved for export/import. All record IDs required for import.",
+    "links": "Array of {id,type,from_id,to_id}. IDs required.",
+    "mode": "Insert only, all-or-nothing. Reject duplicates, invalid IDs, unknown fields or invalid links. No overwrite or reset. Export uses same format."
+  }
+}
