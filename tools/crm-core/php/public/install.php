@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         crmSignIn($config);
         try {
             $instance->provision(trim(crmPost('ghost_jwt')));
-            $_SESSION['notice'] = 'CRM is installed and all 14 Ghost presets were verified.';
+            $_SESSION['notice'] = 'CRM is installed and all four Ghost presets were verified.';
         } catch (RuntimeException $failure) {
             $_SESSION['warning'] = 'CRM is installed. Ghost provisioning needs a retry. ' . $failure->getMessage();
         } catch (Throwable) {

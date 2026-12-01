@@ -182,4 +182,42 @@ $corrected = $create('diary_entry', $diary, [...$manyContexts, $link('diary_supe
 check($original['record']['context_ids'] === $corrected['record']['context_ids'], 'Correction retains all 100 contexts');
 check($corrected['record']['supersedes_id'] === $original['record']['id'], 'Large correction retains predecessor');
 
+$readUnified = $crm->read('crm', object(['operation' => 'list', 'entity' => 'initiative']));
+check($readUnified['total'] >= 1, 'Unified read dispatch');
+check($crm->read('crm', object(['operation' => 'describe', 'entity' => 'opportunity']))['definition']['fields']['status']['type'] === 'enum', 'Describe fixed fields');
+check($crm->read('crm', object(['operation' => 'list', 'entity' => 'link', 'id' => 'INI-000001']))['total'] >= 1, 'Unified link read');
+$unified = $crm->write('crm', object(['operation' => 'create', 'entity' => 'tag', 'attributes' => ['name' => 'Unified', 'description' => 'Test.']]), 'test');
+check($unified['record']['entity'] === 'tag', 'Unified write dispatch');
+$linked = $crm->write('crm', object(['operation' => 'create', 'entity' => 'link', 'type' => 'tagged_record', 'from_id' => $unified['record']['id'], 'to_id' => 'INI-000001']), 'test');
+check($linked['link']['type'] === 'tagged_record', 'Unified link write');
+
+$project = $create('initiative', [
+    'title' => 'Indirect supplier project', 'description' => 'Parties are linked through the opportunity.',
+    'kind' => 'project', 'status' => 'active',
+])['record']['id'];
+$relationship = $create('relationship', [
+    'title' => 'Supplier relationship', 'description' => 'Introduces the supplier and contact.', 'kind' => 'supplier',
+], [$link('relationship_participant', 'ORG-000001'), $link('relationship_participant', 'CON-000001')])['record']['id'];
+$create('opportunity', [
+    'title' => 'Indirect supplier agreement', 'description' => 'A possible agreement.',
+    'kind' => 'supply', 'status' => 'identified',
+], [$link('opportunity_party', $relationship), $link('initiative_context', $project, 'in')]);
+$projectOverview = $crm->overview('crm_project_overview', $project);
+check($projectOverview['related']->organization[0]['id'] === 'ORG-000001'
+    && $projectOverview['related']->contact[0]['id'] === 'CON-000001'
+    && $projectOverview['related']->affiliation[0]['attributes']['role'] === 'Commercial lead'
+    && count(array_filter($projectOverview['links'], fn(array $item): bool => $item['type'] === 'relationship_participant')) === 2
+    && !$projectOverview['related_truncated'], 'Project overview follows opportunity relationships to participants and affiliations');
+
+$contactContext = $link('diary_context', 'CON-000001');
+$contactEntry = $create('diary_entry', ['entry_type' => 'event', 'occurred_at' => '2026-11-30T12:00:00Z'] + $diary, [$contactContext])['record']['id'];
+$contactCorrection = $create('diary_entry', $diary, [$contactContext, $link('diary_supersedes', $contactEntry)])['record']['id'];
+$contactDiary = $crm->overview('crm_contact_overview', 'CON-000001')['diary'];
+check(array_column($contactDiary['entries'], 'id') === [$contactEntry, $contactCorrection]
+    && $contactDiary['total'] === 2 && !$contactDiary['has_more']
+    && $contactDiary['entries'][0]['links'][0]['type'] === 'diary_context'
+    && $contactDiary['entries'][0]['superseded_by_ids'] === [$contactCorrection]
+    && $contactDiary['entries'][1]['supersedes_id'] === $contactEntry,
+    'Contact overview includes directly linked diary entries and correction references');
+
 echo "CRM records, transactional import/export, links, diary, version and retry tests passed.\n";

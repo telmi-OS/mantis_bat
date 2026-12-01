@@ -143,7 +143,7 @@ try {
     check($status === 303, 'Local install commits even when the Ghost connection fails');
     [$status, $body] = http('index.php?view=setup');
     check($status === 200 && str_contains($body, 'HTTP 401') && str_contains($body, 'provisioning needs a retry') && str_contains($body, 'Pending'), 'Visible provisioning failure and pending state');
-    check(str_contains($body, 'Ghost preset preview') && str_contains($body, 'X-CRM-Query'), 'Preset descriptions are previewed');
+    check(str_contains($body, 'Ghost preset preview') && str_contains($body, 'crm_subject'), 'Preset descriptions are previewed');
     touch("$sandbox/drop-response");
     [$status] = http('index.php?view=setup', ['csrf' => csrf($body), 'action' => 'provision', 'ghost_jwt' => $jwt]);
     check($status === 422, 'Uncertain settings write requires a retry');
@@ -156,7 +156,7 @@ try {
     [$status] = http('index.php?view=setup', ['csrf' => csrf($body), 'action' => 'provision', 'ghost_jwt' => $jwt]);
     check($status === 303, 'Protected retry successfully provisions the local TLS mock');
     [$status, $body] = http('index.php?view=setup');
-    check($status === 200 && str_contains($body, 'All 14 Ghost presets were verified.'), 'Remote readback status shown');
+    check($status === 200 && str_contains($body, 'All four Ghost presets were verified.'), 'Remote readback status shown');
     check(file("$sandbox/ghost-methods", FILE_IGNORE_NEW_LINES) === ['GET', 'POST', 'GET', 'GET'], 'Actual HTTPS settings sequence');
     [$status] = http('index.php?view=setup', ['csrf' => csrf($body), 'action' => 'provision', 'ghost_jwt' => $jwt]);
     check($status === 303 && file("$sandbox/ghost-methods", FILE_IGNORE_NEW_LINES) === ['GET', 'POST', 'GET', 'GET', 'GET'], 'Verified retry makes no duplicate write');
@@ -188,30 +188,39 @@ try {
     check($status === 409, 'Duplicate upload rejected');
 
     $presets = Ghost::presets($app, $config['read_key'], $config['write_key']);
-    $read = $presets['crm_diary_read'];
-    $query = '{"operation":"list","entity":"diary_entry","context_id":"INI-000001"}';
+    $read = $presets['crm_project_overview'];
     $path = substr($read->url, strlen($app) + 1);
-    $headers = ['X-CRM-Key: ' . $read->headers->{'X-CRM-Key'}, 'X-CRM-Query: ' . str_replace('{{crm_query}}', $query, $read->headers->{'X-CRM-Query'})];
+    $headers = ['X-CRM-Key: ' . $read->headers->{'X-CRM-Key'}, 'X-CRM-Subject: Example supplier project'];
     [$status, $body] = http($path, headers: $headers, browser: false);
-    check($status === 200 && json_decode($body)->records[0]->id === 'DIA-000001', 'GET with provisioned header shape');
-    [$status] = http($path, headers: ['X-CRM-Query: ' . $query]);
+    $overview = json_decode($body);
+    check($status === 200 && $overview->initiative->id === 'INI-000001', 'Resolve project by name');
+    check($overview->related->contact[0]->id === 'CON-000001'
+        && $overview->related->affiliation[0]->attributes->role === 'Commercial lead'
+        && $overview->related->opportunity[0]->attributes->estimated_value->amount_minor === 100000,
+        'Project response includes linked contact, role and opportunity');
+    [$status, $body] = http('api.php?action=crm_project_diary', headers: [$headers[0], 'X-CRM-Subject: INI-000001']);
+    check($status === 200 && json_decode($body)->diary->entries[0]->id === 'DIA-000001', 'Diary returns project-linked entries');
+    [$status, $body] = http('api.php?action=crm_contact_overview', headers: [$headers[0], 'X-CRM-Subject: CON-000001']);
+    check($status === 200 && json_decode($body)->related->organization[0]->id === 'ORG-000001', 'Contact response follows affiliation');
+    [$status] = http($path, headers: [$headers[1]]);
     check($status === 401, 'Browser session cannot authorize API calls');
-    [$status] = http($path, headers: ['X-CRM-Key: ' . $config['write_key'], 'X-CRM-Query: ' . $query]);
+    [$status] = http($path, headers: ['X-CRM-Key: ' . $config['write_key'], $headers[1]]);
     check($status === 403, 'Write key cannot read');
     [$status] = http($path . '&context_id=INI-000001', headers: $headers);
     check($status === 400, 'Dynamic query values rejected');
-    [$status, $body] = http($path, headers: [$headers[0], 'X-CRM-Query: ' . str_repeat('x', Instance::QUERY_LIMIT + 1)]);
-    check($status === 400 && json_decode($body)->error->code === 'query_too_large', 'Oversized query header rejected');
     [$status] = http($path, '{}', $headers);
     check($status === 405, 'Wrong method rejected');
 
-    $write = $presets['crm_people_write'];
+    $write = $presets['crm_write'];
     $path = substr($write->url, strlen($app) + 1);
-    $payload = '{"operation":"create","entity":"organization","attributes":{"name":"Fixture <script>marker</script>","description":"Test prose </textarea>."}}';
+    $payload = '{"operation":"create","entity":"organization","attributes":{"name":"Fixture <script>marker</script>","description":"Test prose </textarea>.","country":"DE","categories":["supplier","partner"],"website":"https://example.com"}}';
     $body = json_encode(['crm_payload' => str_replace('{{crm_payload}}', $payload, $write->json_template->crm_payload)], JSON_THROW_ON_ERROR);
     $headers = ['Content-Type: application/json', 'X-CRM-Key: ' . $write->headers->{'X-CRM-Key'}];
     [$status, $response] = http($path, $body, $headers, browser: false);
-    check($status === 200 && json_decode($response)->record->id === 'ORG-000002', 'POST with provisioned JSON body template');
+    $created = json_decode($response)->record;
+    check($status === 200 && $created->id === 'ORG-000002' && $created->attributes->country === 'DE'
+        && $created->attributes->categories === ['supplier', 'partner'] && $created->attributes->website === 'https://example.com',
+        'POST accepts documented field formats with provisioned JSON body template');
     [$status] = http($path, $payload, [$headers[0], 'X-CRM-Key: ' . $config['read_key']]);
     check($status === 403, 'Read key cannot mutate');
     [$status] = http($path, 'bad-json', $headers);

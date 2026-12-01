@@ -6,6 +6,7 @@ use MantisBat\CrmCore\Crm;
 use MantisBat\CrmCore\CrmError;
 use MantisBat\CrmCore\Input;
 use MantisBat\CrmCore\Instance;
+use MantisBat\CrmCore\Overview;
 
 ini_set('display_errors', '0');
 umask(0077);
@@ -35,7 +36,9 @@ try {
         throw new CrmError(405, 'method_not_allowed', "Use $method for this route.");
     }
 
-    if ($isRead) {
+    if (isset(Overview::ROUTES[$group])) {
+        $result = $instance->crm()->overview($group, $_SERVER['HTTP_X_CRM_SUBJECT'] ?? '');
+    } elseif ($isRead) {
         $json = $_SERVER['HTTP_X_CRM_QUERY'] ?? '';
         if (strlen($json) > Instance::QUERY_LIMIT) {
             throw new CrmError(400, 'query_too_large', 'X-CRM-Query exceeds 6144 bytes.');

@@ -48,23 +48,118 @@ final class Ghost
     /** Preview is safe to show in HTML. Only the settings write adds CRM keys. */
     public static function definitions(string $appBase): array
     {
-        $contract = json_decode((string) file_get_contents(__DIR__ . '/crm.default.json'), true, 64, JSON_THROW_ON_ERROR);
-        $presets = [];
-        foreach ($contract['api']['presets'] as $entry) {
-            $read = $entry['method'] === 'GET';
-            $description = $entry['description'] . "\n\n"
-                . ($read
-                    ? 'Provide crm_query as compact JSON text to populate the X-CRM-Query header. The CRM accepts up to 6144 bytes in this header.'
-                    : 'For this Ghost preset, provide crm_payload as JSON text containing the complete operation object above. The preset sends it as the crm_payload string in the JSON body.');
-            $presets[$entry['key']] = [
-                'name' => $entry['name'],
-                'method' => $entry['method'],
-                'url' => $appBase . '/' . $entry['url'],
-                'description' => $description,
-                'example' => $entry['example'],
+        $definitions = [];
+        foreach (Overview::ROUTES as $key => [$entity, $name, $purpose]) {
+            $subject = $entity === 'initiative' ? 'INI-000001' : 'CON-000001';
+            $task = json_encode(['intent' => 'http.curl_json', 'preset' => $key, 'vars' => ['crm_subject' => $subject]], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+            $definitions[$key] = [
+                'name' => $name, 'method' => 'GET', 'url' => $appBase . '/api.php?action=' . $key,
+                'description' => $purpose . "\n\n"
+                    . "Send one real CRM ID or name as a plain string in vars.crm_subject. The preset inserts it into X-CRM-Subject. Keep the URL and headers fixed. Send no json_body or serialized query object. Use this Amygdala task payload and replace the example ID:\n\n"
+                    . $task . "\n\n"
+                    . 'Answer from the returned records and links. Cite relevant IDs and distinguish estimates from commitments. If status is ambiguous, ask which candidate the user means. Respect response scope and truncation flags.',
+                'example' => ['crm_subject' => $subject],
             ];
         }
-        return $presets;
+        return $definitions + [
+            'crm_write' => [
+                'name' => 'CRM Write', 'method' => 'POST', 'url' => $appBase . '/api.php?action=crm_write',
+                'description' => <<<'DESCRIPTION'
+                Create, update or archive CRM records and manage CRM links when the user's
+                request authorizes a write. Use the project or contact overview to find
+                existing IDs and versions when needed. See the fixed write model below. Do not use this preset for a read-only request.
+
+                TRANSPORT — REQUIRED FOR EVERY CALL
+
+                This is an http.curl_json POST preset. The HTTP JSON body must be an object
+                with a crm_payload field. That field must be a STRING containing the complete
+                CRM operation as valid compact JSON text.
+
+                Construct the Amygdala task payload in this shape:
+
+                {
+                  "intent": "http.curl_json",
+                  "preset": "crm_write",
+                  "vars": {},
+                  "json_body": {
+                    "crm_payload": "{\"operation\":\"create\",\"entity\":\"organization\",\"attributes\":{\"name\":\"Example\",\"description\":\"Business context\"}}"
+                  }
+                }
+
+                The outer json_body is an object. Its crm_payload value is a string containing
+                one complete JSON operation object. Do not put crm_payload at the task payload
+                top level, and do not send the inner operation directly as json_body. Keep the
+                configured URL and headers unchanged. One call performs one operation.
+
+                CRM OPERATIONS
+
+                The examples below show the inner CRM operation before it is serialized into
+                json_body.crm_payload. Example names and IDs are placeholders; use real values
+                from the request and CRM results.
+
+                - Create:
+                  {"operation":"create","entity":"organization",
+                   "attributes":{"name":"Example","description":"Business context"}}
+
+                - Update: provide operation update, entity, existing id, current version and
+                  an attributes object containing only the fields to change. Use null only
+                  when explicitly clearing an optional field.
+
+                - Archive: provide operation archive, entity, existing id and current version.
+                  Archive does not delete the record's links or reuse its ID.
+
+                - Create a link: use entity link, operation create, type, from_id and to_id.
+                - Remove a link: use entity link, operation remove and the link id.
+
+                Check the fixed write model below. Search before creating when identity is
+                uncertain. Use actual IDs and current versions from
+                read responses; do not invent them.
+
+                For record creation, include required initial links in the same operation as
+                a links array of {"type":"...","target_id":"...","direction":"out"} objects,
+                using the direction and cardinality appropriate to the relation.
+
+                Diary entries are append-only. A correction is a new entry with entry_type
+                correction, a diary_supersedes link to the earlier entry and all of its original
+                diary_context links. Do not rewrite the original entry.
+
+                Keep estimated, agreed and received amounts distinct. Optional request_id
+                supports idempotent retries. Reuse it only for the same operation and payload.
+
+                Check the returned result and report the committed record and IDs. An error is
+                not a successful write. Resolve version conflicts from the current CRM record;
+                do not silently overwrite newer data.
+                DESCRIPTION
+                . self::writeModel(),
+                'example' => ['operation' => 'create', 'entity' => 'organization', 'attributes' => ['name' => 'Example', 'description' => 'Business context']],
+            ],
+        ];
+    }
+
+    private static function writeModel(): string
+    {
+        $lines = [
+            "\n\nFIXED WRITE MODEL",
+            'Fields marked * are required on create. Dates use YYYY-MM-DD. Datetimes use UTC YYYY-MM-DDTHH:MM:SSZ.',
+            'Money uses an integer amount_minor and an ISO 4217 currency code, for example {"amount_minor":100000,"currency":"EUR"}.',
+            'Country uses an uppercase two-letter code such as "DE". A uri must be absolute, for example "https://example.com".',
+            'A string_set is a JSON array of unique nonblank strings, for example ["supplier","partner"]. Use up to 100 items of 512 bytes each.',
+            'Use nonblank strings up to 4096 bytes for string and uri fields, and up to 65536 bytes for text fields.',
+            'For initial links, direction is out when the new record is the source and in when it is the target. New links require active records.',
+        ];
+        foreach (Model::ENTITIES as $entity => [$prefix, $fields]) {
+            $attributes = [];
+            foreach ($fields as $field => $definition) {
+                [$type, $required] = $definition;
+                $attributes[] = $field . ($required ? '*' : '') . '=' . ($type === 'enum' ? implode('|', $definition[3]) : $type);
+            }
+            $lines[] = "$entity ($prefix): " . implode(', ', $attributes);
+        }
+        $lines[] = 'Link types (source -> allowed targets, min..max per source):';
+        foreach (Model::RELATIONS as $type => [$source, $targets, $min, $max]) {
+            $lines[] = "$type: $source -> " . implode('|', $targets) . " ($min.." . ($max ?? 'many') . ')';
+        }
+        return implode("\n", $lines);
     }
 
     public static function presets(string $appBase, string $readKey, string $writeKey): array
@@ -73,7 +168,7 @@ final class Ghost
         foreach (self::definitions($appBase) as $key => $definition) {
             $preset = array_intersect_key($definition, array_flip(['method', 'url', 'description']));
             if ($preset['method'] === 'GET') {
-                $preset['headers'] = (object) ['X-CRM-Key' => $readKey, 'X-CRM-Query' => '{{crm_query}}'];
+                $preset['headers'] = (object) ['X-CRM-Key' => $readKey, 'X-CRM-Subject' => '{{crm_subject}}'];
             } else {
                 $preset['headers'] = (object) ['X-CRM-Key' => $writeKey, 'Content-Type' => 'application/json'];
                 $preset['json_template'] = (object) ['crm_payload' => '{{crm_payload}}'];
@@ -100,10 +195,17 @@ final class Ghost
                 throw new RuntimeException('A CRM preset for another installation already uses this Ghost.');
             }
         }
-        if (self::matches($initial, $expected)) return $identity;
+        $overview = $expected['crm_project_overview'] ?? null;
+        $oldUrl = $overview === null ? null : str_replace('action=crm_project_overview', 'action=crm_read', $overview->url);
+        $old = $existing->crm_read ?? null;
+        $oldHeaders = array_change_key_case((array) ($old->headers ?? []));
+        $replaceOld = $oldUrl !== null && ($old->url ?? null) === $oldUrl
+            && ($oldHeaders['x-crm-key'] ?? null) === $overview->headers->{'X-CRM-Key'};
+        if (!$replaceOld && self::matches($initial, $expected)) return $identity;
 
         $tools = clone $tools;
         $merged = clone $existing;
+        if ($replaceOld) unset($merged->crm_read);
         foreach ($expected as $key => $preset) $merged->$key = $preset;
         $tools->enabled = true;
         $tools->enabled_tools = array_values(array_unique([...($tools->enabled_tools ?? []), 'http.curl_json']));
@@ -113,7 +215,8 @@ final class Ghost
 
         $verified = $request('GET');
         if (self::identity($verified) !== $identity || ($verified->data->agentic_enabled ?? false) !== true
-            || !self::matches($verified, $expected)) {
+            || !self::matches($verified, $expected)
+            || ($replaceOld && isset($verified->data->agent_tools->curl_presets->crm_read))) {
             throw new RuntimeException('Ghost readback did not match the requested presets. Check settings access and platform limits, then retry.');
         }
         return $identity;
