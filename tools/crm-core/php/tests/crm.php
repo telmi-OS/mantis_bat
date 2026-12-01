@@ -182,4 +182,13 @@ $corrected = $create('diary_entry', $diary, [...$manyContexts, $link('diary_supe
 check($original['record']['context_ids'] === $corrected['record']['context_ids'], 'Correction retains all 100 contexts');
 check($corrected['record']['supersedes_id'] === $original['record']['id'], 'Large correction retains predecessor');
 
+$readUnified = $crm->read('crm', object(['operation' => 'list', 'entity' => 'initiative']));
+check($readUnified['total'] >= 1, 'Unified read dispatch');
+check($crm->read('crm', object(['operation' => 'describe', 'entity' => 'opportunity']))['definition']['fields']['status']['type'] === 'enum', 'Describe fixed fields');
+check($crm->read('crm', object(['operation' => 'list', 'entity' => 'link', 'id' => 'INI-000001']))['total'] >= 1, 'Unified link read');
+$unified = $crm->write('crm', object(['operation' => 'create', 'entity' => 'tag', 'attributes' => ['name' => 'Unified', 'description' => 'Test.']]), 'test');
+check($unified['record']['entity'] === 'tag', 'Unified write dispatch');
+$linked = $crm->write('crm', object(['operation' => 'create', 'entity' => 'link', 'type' => 'tagged_record', 'from_id' => $unified['record']['id'], 'to_id' => 'INI-000001']), 'test');
+check($linked['link']['type'] === 'tagged_record', 'Unified link write');
+
 echo "CRM records, transactional import/export, links, diary, version and retry tests passed.\n";

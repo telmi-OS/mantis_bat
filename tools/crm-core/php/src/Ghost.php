@@ -48,23 +48,18 @@ final class Ghost
     /** Preview is safe to show in HTML. Only the settings write adds CRM keys. */
     public static function definitions(string $appBase): array
     {
-        $contract = json_decode((string) file_get_contents(__DIR__ . '/crm.default.json'), true, 64, JSON_THROW_ON_ERROR);
-        $presets = [];
-        foreach ($contract['api']['presets'] as $entry) {
-            $read = $entry['method'] === 'GET';
-            $description = $entry['description'] . "\n\n"
-                . ($read
-                    ? 'Provide crm_query as compact JSON text to populate the X-CRM-Query header. The CRM accepts up to 6144 bytes in this header.'
-                    : 'For this Ghost preset, provide crm_payload as JSON text containing the complete operation object above. The preset sends it as the crm_payload string in the JSON body.');
-            $presets[$entry['key']] = [
-                'name' => $entry['name'],
-                'method' => $entry['method'],
-                'url' => $appBase . '/' . $entry['url'],
-                'description' => $description,
-                'example' => $entry['example'],
-            ];
-        }
-        return $presets;
+        return [
+            'crm_read' => [
+                'name' => 'CRM Read', 'method' => 'GET', 'url' => $appBase . '/api.php?action=crm_read',
+                'description' => 'Read CRM records, diary and links. Set crm_query to compact JSON text. Entities: organization, contact, affiliation, relationship, opportunity, transaction, interaction, disclosure, initiative, diary_entry, note, evidence, tag, link. Use {"operation":"list","entity":"organization","search":"name"} or {"operation":"get","entity":"organization","id":"ORG-000001"}. Lists support filters, limit and offset. For diary use entity diary_entry with context_id. For links use entity link, operation list, id and optional direction in/out/both. Before unfamiliar writes use {"operation":"describe","entity":"opportunity"} to retrieve fields, enums and allowed relationships. Get records to see their links. Dates use UTC YYYY-MM-DDTHH:MM:SSZ.',
+                'example' => ['operation' => 'list', 'entity' => 'initiative'],
+            ],
+            'crm_write' => [
+                'name' => 'CRM Write', 'method' => 'POST', 'url' => $appBase . '/api.php?action=crm_write',
+                'description' => 'Create, update or archive CRM records and manage links. Set crm_payload to the complete operation as JSON text. Use crm_read describe for entity fields and relations first. Create: {"operation":"create","entity":"organization","attributes":{"name":"Example","description":"Business context"}}. Required links must accompany creation as links [{"type":"...","target_id":"...","direction":"out"}]. Update: operation update, entity, id, version and changed attributes. Archive: operation archive, entity, id and version. Links: entity link, operation create with type, from_id, to_id; or operation remove with id. Optional request_id makes retries safe. Diary is append-only: corrections require entry_type correction, a diary_supersedes link and all original diary_context links. Money uses integer amount_minor and ISO currency. Never treat estimates as receipts.',
+                'example' => ['operation' => 'create', 'entity' => 'organization', 'attributes' => ['name' => 'Example', 'description' => 'Business context']],
+            ],
+        ];
     }
 
     public static function presets(string $appBase, string $readKey, string $writeKey): array

@@ -2,7 +2,7 @@
 
 # Mantis Bat CRM Core
 
-CRM Core is a private PHP and SQLite tool for managing linked business records and a chronological diary in telmi OS. One administrator can search records, follow links, correct data, and import or export JSON. One authorized Ghost can read and write through 14 focused presets.
+CRM Core is a private PHP and SQLite tool for managing linked business records and a chronological diary in telmi OS. One administrator can search records, follow links, correct data, and import or export JSON. One authorized Ghost can read and write through two focused presets.
 
 ## Requirements
 
@@ -15,7 +15,7 @@ CRM Core is a private PHP and SQLite tool for managing linked business records a
 
 1. Sync the Mantis Bat catalog and select **CRM Core**. The module is cataloged as `tools:crm-core:php` with `install.php` as its entry point.
 2. Open the installer from the Hades PHP instance. Supply the HTTPS app base URL, a strong admin password, the Ghost API v2 base URL, and the Ghost JWT.
-3. Setup creates the SQLite database and signs you in. It backs up the Ghost's current settings privately before a write, merges the CRM presets into the existing agent tools, and reads settings again to verify all 14 presets. Local installation succeeds independently of remote provisioning.
+3. Setup creates the SQLite database and signs you in. It backs up the Ghost's current settings privately before a write, merges the CRM presets into the existing agent tools, and reads settings again to verify both presets. Local installation succeeds independently of remote provisioning.
 4. If provisioning fails, open **Setup** and use **Verify or retry provisioning** with the JWT. A retry checks the existing settings before attempting another write. CRM saves the Ghost identity before sending credentials. If a settings write is interrupted, retry with a JWT for that same Ghost.
 5. Open **Import and export** to upload a `crm-data-v1` file. The [synthetic example](tests/fixtures/crm.example-data.json) imports six records and seven links and can be used to explore an initiative, its opportunity, and their shared diary entry.
 
@@ -35,19 +35,16 @@ Amounts are objects with an integer `amount_minor` and an ISO 4217 `currency`. O
 
 ## API and Ghost presets
 
-All endpoints use fixed URLs under `api.php?action=…`. Include `X-CRM-Key` as a header. The installer generates distinct read and write credentials and places each credential in the corresponding Ghost preset. These credentials grant access to this instance's data at their respective permission level. A shared Ghost credential cannot identify the human behind a tool call. Use a single CRM instance per Ghost because the 14 preset keys are stable. The provisioning JWT is used for the settings request only and is never retained by CRM.
+All endpoints use fixed URLs under `api.php?action=…`. Include `X-CRM-Key` as a header. The installer generates distinct read and write credentials and places each credential in the corresponding Ghost preset. These credentials grant access to this instance's data at their respective permission level. A shared Ghost credential cannot identify the human behind a tool call. Use a single CRM instance per Ghost because the two preset keys are stable. The provisioning JWT is used for the settings request only and is never retained by CRM.
 
-| Action | Method | Entities or scope |
+| Action | Method | Scope |
 | --- | --- | --- |
-| `people_read` / `people_write` | GET / POST | Organization, contact, affiliation |
-| `business_read` / `business_write` | GET / POST | Relationship, opportunity |
-| `transactions_read` / `transactions_write` | GET / POST | Transaction |
-| `history_read` / `history_write` | GET / POST | Interaction, disclosure |
-| `diary_read` / `diary_write` | GET / POST | Initiative, diary entry |
-| `context_read` / `context_write` | GET / POST | Note, evidence, tag |
-| `links_read` / `links_write` | GET / POST | Typed links |
+| `crm_read` | GET | Records, diary, links, and entity descriptions |
+| `crm_write` | POST | Record and link mutations |
 
-A GET sends one JSON object in `X-CRM-Query`, up to 6,144 bytes subject to the web server's header limit. Example header for `api.php?action=diary_read`:
+For links set `entity` to `link`. For fixed entity details send `{"operation":"describe","entity":"opportunity"}` to `crm_read`.
+
+A GET sends one JSON object in `X-CRM-Query`, up to 6,144 bytes subject to the web server's header limit. Example header for `api.php?action=crm_read`:
 
 ```json
 {"operation":"list","entity":"diary_entry","context_id":"INI-000001","limit":25}
@@ -55,7 +52,7 @@ A GET sends one JSON object in `X-CRM-Query`, up to 6,144 bytes subject to the w
 
 Entity reads accept `get` with `entity` and `id`, or `list` with `entity`. List accepts a case-insensitive substring `search`, exact `filters` on declared scalar attributes (string sets match a member), inclusive `updated_since`, `include_archived`, `limit` (1–100, default 50), and `offset` (default 0). Diary lists additionally accept `context_id`, `occurred_from`, `occurred_to`, `entry_type`, and `importance`. They include `context_ids`, `supersedes_id`, and `superseded_by_ids`. Date ranges are inclusive. Timestamps use `YYYY-MM-DDTHH:MM:SSZ`. Link lists accept `operation=list`, an existing record `id`, optional `type`, `direction` (`in`, `out`, or `both`), and the same pagination.
 
-POST takes a JSON operation object, up to 256 KiB. For example, send this body to `api.php?action=diary_write`:
+POST takes a JSON operation object, up to 256 KiB. For example, send this body to `api.php?action=crm_write`:
 
 ```json
 {
@@ -74,7 +71,7 @@ POST takes a JSON operation object, up to 256 KiB. For example, send this body t
 
 On create, `out` means the new record is the link source and `in` means it is the target. Include any required links in the create request. Update requires `entity`, `id`, `version`, and changed `attributes`. Use `null` to clear optional attributes. Archive requires `entity`, `id`, and `version`. Link create requires `type`, `from_id`, and `to_id`. Link removal requires the link `id`. Use the same optional `request_id` and payload for a retry of the same write. CRM returns the original committed result. Reusing the request ID for different data is a conflict.
 
-Ghost settings use the `http.curl_json` preset shape from the [Ghost API v2 specification](https://teleport-ai.com/assets/api/ghost-api-v2.openapi.json). The GET preset substitutes `crm_query` into the `X-CRM-Query` header. The POST preset uses a one-field `json_template`, `{"crm_payload":"{{crm_payload}}"}`. Pass the same complete operation object serialized as JSON text in `crm_payload`. This lets one preset represent create, update and archive with the same template. Direct POST callers can send the plain operation object above. The descriptions in **Setup** show the full supplied prose with these transport notes appended. The settings readback checks every description and template for completeness.
+Ghost settings use the `http.curl_json` preset shape from the [Ghost API v2 specification](https://teleport-ai.com/assets/api/ghost-api-v2.openapi.json). The GET preset substitutes `crm_query` into the `X-CRM-Query` header. The POST preset uses a one-field `json_template`, `{"crm_payload":"{{crm_payload}}"}`. Pass the same complete operation object serialized as JSON text in `crm_payload`. This lets one preset represent create, update and archive with the same template. Direct POST callers can send the plain operation object above. The descriptions in **Setup** provide compact usage instructions. Use the read operation describe for the fixed entity fields, enum values, and relations. The settings readback checks every description and template for completeness.
 
 One record returns `{"ok":true,"record":{...},"links":[...]}` with the record's `id`, `entity`, `attributes`, `version`, `created_at`, `updated_at`, and `archived_at`. A list returns `ok`, `records` (or `links`), `total`, `limit`, and `offset`. A link mutation returns `ok` and the affected `link`. Validation errors return `{"ok":false,"error":{"code":"validation_error","message":"…","details":[]}}`. Version conflicts return HTTP 409 with `error.details.current_version`. Authentication, authorization, unavailable IDs, bad methods and malformed input use their corresponding HTTP error statuses.
 
@@ -93,7 +90,7 @@ cp -p config.json /private/backups/config.json
 
 If the database exists but its configuration is missing, the installer displays a recovery message. To recover, take the instance offline, snapshot the current private storage, and verify the recovery backup in a temporary private directory. Replace the offline database and matching configuration as a pair, keeping old SQLite journal files with the old copy. Restore restrictive permissions, bring the app online, verify a known record, and recheck Ghost settings from **Setup**. A backup can only restore counters and idempotency state through its own snapshot date. Retain the newer snapshot until the operator verifies recovery and accounts for later IDs and writes.
 
-Routine application operations support archive and corrections. For an exceptional erasure, an authorized hosting administrator should take the instance offline, identify the affected records, and review their dependencies and retention requirements. Preserve a restricted recovery copy for the approved recovery window. Have the administrator apply the explicit cleanup offline, including any affected audit and retry records, and preserve the retired IDs and allocation counters if the same instance stays in service. Validate the resulting data and links against the fixed model before restoring access. For complete instance erasure, remove its 14 CRM presets from the Ghost and delete the private instance storage, along with exports, settings snapshots and backups when permitted. Ghost conversation or memory copies are managed in telmi OS.
+Routine application operations support archive and corrections. For an exceptional erasure, an authorized hosting administrator should take the instance offline, identify the affected records, and review their dependencies and retention requirements. Preserve a restricted recovery copy for the approved recovery window. Have the administrator apply the explicit cleanup offline, including any affected audit and retry records, and preserve the retired IDs and allocation counters if the same instance stays in service. Validate the resulting data and links against the fixed model before restoring access. For complete instance erasure, remove its two CRM presets from the Ghost and delete the private instance storage, along with exports, settings snapshots and backups when permitted. Ghost conversation or memory copies are managed in telmi OS.
 
 ## Local verification
 
@@ -106,7 +103,7 @@ php tools/crm-core/php/tests/provisioning.php
 php tools/crm-core/php/tests/http.php
 ```
 
-The HTTP test runs a temporary PHP server, provisions against a loopback TLS Ghost mock, and uploads the synthetic fixture. This test also needs PHP OpenSSL and permission to bind a local test socket. A live Hades test with an authorized Ghost is still required to confirm the platform accepts the full description lengths and expands the header and body templates in actual Ghost tool calls. In Hades, install with a dedicated test Ghost, import the synthetic fixture, then issue one diary read and one write through the installed presets and inspect their committed results.
+The HTTP test runs a temporary PHP server, provisions against a loopback TLS Ghost mock, and uploads the synthetic fixture. This test also needs PHP OpenSSL and permission to bind a local test socket. A live Hades test with an authorized Ghost is still required to confirm the platform accepts the preset descriptions and expands the header and body templates in actual Ghost tool calls. In Hades, install with a dedicated test Ghost, import the synthetic fixture, then issue one diary read and one write through the installed presets and inspect their committed results.
 
 ## Release archive
 

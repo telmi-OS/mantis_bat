@@ -143,7 +143,7 @@ try {
     check($status === 303, 'Local install commits even when the Ghost connection fails');
     [$status, $body] = http('index.php?view=setup');
     check($status === 200 && str_contains($body, 'HTTP 401') && str_contains($body, 'provisioning needs a retry') && str_contains($body, 'Pending'), 'Visible provisioning failure and pending state');
-    check(str_contains($body, 'Ghost preset preview') && str_contains($body, 'X-CRM-Query'), 'Preset descriptions are previewed');
+    check(str_contains($body, 'Ghost preset preview') && str_contains($body, 'crm_query'), 'Preset descriptions are previewed');
     touch("$sandbox/drop-response");
     [$status] = http('index.php?view=setup', ['csrf' => csrf($body), 'action' => 'provision', 'ghost_jwt' => $jwt]);
     check($status === 422, 'Uncertain settings write requires a retry');
@@ -156,7 +156,7 @@ try {
     [$status] = http('index.php?view=setup', ['csrf' => csrf($body), 'action' => 'provision', 'ghost_jwt' => $jwt]);
     check($status === 303, 'Protected retry successfully provisions the local TLS mock');
     [$status, $body] = http('index.php?view=setup');
-    check($status === 200 && str_contains($body, 'All 14 Ghost presets were verified.'), 'Remote readback status shown');
+    check($status === 200 && str_contains($body, 'Both Ghost presets were verified.'), 'Remote readback status shown');
     check(file("$sandbox/ghost-methods", FILE_IGNORE_NEW_LINES) === ['GET', 'POST', 'GET', 'GET'], 'Actual HTTPS settings sequence');
     [$status] = http('index.php?view=setup', ['csrf' => csrf($body), 'action' => 'provision', 'ghost_jwt' => $jwt]);
     check($status === 303 && file("$sandbox/ghost-methods", FILE_IGNORE_NEW_LINES) === ['GET', 'POST', 'GET', 'GET', 'GET'], 'Verified retry makes no duplicate write');
@@ -188,7 +188,7 @@ try {
     check($status === 409, 'Duplicate upload rejected');
 
     $presets = Ghost::presets($app, $config['read_key'], $config['write_key']);
-    $read = $presets['crm_diary_read'];
+    $read = $presets['crm_read'];
     $query = '{"operation":"list","entity":"diary_entry","context_id":"INI-000001"}';
     $path = substr($read->url, strlen($app) + 1);
     $headers = ['X-CRM-Key: ' . $read->headers->{'X-CRM-Key'}, 'X-CRM-Query: ' . str_replace('{{crm_query}}', $query, $read->headers->{'X-CRM-Query'})];
@@ -205,7 +205,7 @@ try {
     [$status] = http($path, '{}', $headers);
     check($status === 405, 'Wrong method rejected');
 
-    $write = $presets['crm_people_write'];
+    $write = $presets['crm_write'];
     $path = substr($write->url, strlen($app) + 1);
     $payload = '{"operation":"create","entity":"organization","attributes":{"name":"Fixture <script>marker</script>","description":"Test prose </textarea>."}}';
     $body = json_encode(['crm_payload' => str_replace('{{crm_payload}}', $payload, $write->json_template->crm_payload)], JSON_THROW_ON_ERROR);

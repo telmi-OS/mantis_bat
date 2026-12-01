@@ -20,6 +20,7 @@ final class Crm
 
     public static function route(string $action): array
     {
+        if (in_array($action, ['crm_read', 'crm_write'], true)) return ['crm', substr($action, 4)];
         $parts = explode('_', $action, 2);
         [$group, $mode] = [$parts[0], $parts[1] ?? ''];
         if (!in_array($mode, ['read', 'write'], true) || ($group !== 'links' && !isset(Model::GROUPS[$group]))) {
@@ -31,6 +32,22 @@ final class Crm
     public function read(string $group, stdClass $query): array
     {
         $input = get_object_vars($query);
+        if ($group === 'crm') {
+            if (($input['operation'] ?? null) === 'describe') {
+                Input::keys($input, ['operation', 'entity']);
+                $entity = self::checkEntity($input['entity'] ?? null);
+                $contract = json_decode((string) file_get_contents(__DIR__ . '/crm.default.json'), true, 64, JSON_THROW_ON_ERROR);
+                $relations = array_filter($contract['relations'], static fn(array $relation): bool =>
+                    in_array($entity, $relation['from'], true) || in_array($entity, $relation['to'], true));
+                return ['ok' => true, 'entity' => $entity, 'definition' => $contract['entities'][$entity], 'relations' => (object) $relations];
+            }
+            $entity = $input['entity'] ?? null;
+            if ($entity === 'link') {
+                unset($input['entity']);
+                return $this->read('links', (object) $input);
+            }
+            return $this->read(self::group(self::checkEntity($entity)), $query);
+        }
         return ['ok' => true] + Database::transaction($this->db, function () use ($group, $input): array {
             $operation = $input['operation'] ?? null;
             if ($group === 'links') {
@@ -77,6 +94,14 @@ final class Crm
     public function write(string $group, stdClass $request, string $actor): array
     {
         $input = get_object_vars($request);
+        if ($group === 'crm') {
+            $entity = $input['entity'] ?? null;
+            if ($entity === 'link') {
+                unset($input['entity']);
+                return $this->write('links', (object) $input, $actor);
+            }
+            return $this->write(self::group(self::checkEntity($entity)), $request, $actor);
+        }
         $requestId = array_key_exists('request_id', $input) ? Input::string($input['request_id'], 'request_id', 128) : null;
         return Database::transaction($this->db, function () use ($request, $input, $group, $actor, $requestId): array {
             if ($requestId !== null) {
