@@ -30,7 +30,13 @@ $presets = Ghost::presets($app, 'read-sample-secret', 'write-sample-secret');
 check(count($presets) === 2, 'Two fixed presets');
 foreach ($presets as $id => $preset) {
     check(!str_contains($preset->url, '{{'), 'Fixed URL');
-    check(strlen($preset->description) < 1500, 'Concise preset description');
+    check(preg_match('/^\{\n.*?^\}/ms', $preset->description, $example) === 1, 'Task example is present');
+    $task = json_decode($example[0], false, 32, JSON_THROW_ON_ERROR);
+    check($task->intent === 'http.curl_json' && $task->preset === $id, 'Example targets the provisioned preset');
+    $payload = $id === 'crm_read' ? $task->vars->crm_query : $task->json_body->crm_payload;
+    check(is_string($payload), 'Example passes the operation as JSON text');
+    $operation = json_decode($payload, false, 32, JSON_THROW_ON_ERROR);
+    check($operation->operation === ($id === 'crm_read' ? 'list' : 'create'), 'Inner operation decodes');
     if ($id === 'crm_read') {
         check($preset->headers->{'X-CRM-Key'} === 'read-sample-secret', 'Read-only key');
         check($preset->headers->{'X-CRM-Query'} === '{{crm_query}}', 'GET header template');

@@ -51,12 +51,149 @@ final class Ghost
         return [
             'crm_read' => [
                 'name' => 'CRM Read', 'method' => 'GET', 'url' => $appBase . '/api.php?action=crm_read',
-                'description' => 'Read CRM records, diary and links. Set crm_query to compact JSON text. Entities: organization, contact, affiliation, relationship, opportunity, transaction, interaction, disclosure, initiative, diary_entry, note, evidence, tag, link. Use {"operation":"list","entity":"organization","search":"name"} or {"operation":"get","entity":"organization","id":"ORG-000001"}. Lists support filters, limit and offset. For diary use entity diary_entry with context_id. For links use entity link, operation list, id and optional direction in/out/both. Before unfamiliar writes use {"operation":"describe","entity":"opportunity"} to retrieve fields, enums and allowed relationships. Get records to see their links. Dates use UTC YYYY-MM-DDTHH:MM:SSZ.',
+                'description' => <<<'DESCRIPTION'
+                Read CRM records, relationships and business diary entries. This preset is
+                read-only. Use it for CRM searches, record details, links, diary entries and
+                entity definitions.
+
+                TRANSPORT — REQUIRED FOR EVERY CALL
+
+                This is an http.curl_json GET preset. The CRM operation must be sent as compact
+                JSON text in vars.crm_query. The preset substitutes that string into the
+                X-CRM-Query header.
+
+                Construct the Amygdala task payload in this shape:
+
+                {
+                  "intent": "http.curl_json",
+                  "preset": "crm_read",
+                  "vars": {
+                    "crm_query": "{\"operation\":\"list\",\"entity\":\"organization\",\"search\":\"Example\"}"
+                  }
+                }
+
+                The value of vars.crm_query is a STRING containing one valid JSON object.
+                Use double quotes inside that JSON string. Build the string from the intended
+                operation; do not send an empty value.
+
+                Do not put crm_query at the top level of the task payload. Do not put the
+                operation in json_body: the CRM reads it from X-CRM-Query, not the GET body.
+                Keep the configured URL and headers unchanged. One call performs one operation.
+
+                CRM OPERATIONS
+
+                Each operation below is the JSON object to serialize into vars.crm_query.
+                The IDs and search terms are examples only; use actual values from the user's
+                request and prior CRM responses.
+
+                - Search/list:
+                  {"operation":"list","entity":"initiative","search":"Example"}
+                - Get one record and its links:
+                  {"operation":"get","entity":"initiative","id":"INI-000001"}
+                - List links in both directions for a known record:
+                  {"operation":"list","entity":"link","id":"INI-000001","direction":"both"}
+                - Read the diary for a known context:
+                  {"operation":"list","entity":"diary_entry","context_id":"INI-000001"}
+                - Inspect an entity's fields, enums and allowed relations:
+                  {"operation":"describe","entity":"initiative"}
+
+                A list requires an entity. Supported record entities are organization, contact,
+                affiliation, relationship, opportunity, transaction, interaction, disclosure,
+                initiative, diary_entry, note, evidence and tag. Use entity link for link
+                operations. Search is a case-insensitive substring search. Lists support
+                filters, limit and offset; check total and paginate when needed.
+
+                HOW TO FOLLOW BUSINESS CONTEXT
+
+                For a project briefing, search initiatives first, select the matching record
+                from evidence, then get it and inspect its links. Follow returned IDs to read
+                the linked organizations, opportunities and other relevant records. A contact
+                can be connected to an organization through an affiliation: inspect the
+                organization's links, get the affiliation and follow its contact link.
+
+                Read diary_entry records using the actual project ID as context_id. Use the
+                diary's occurred_at and description to report events; distinguish an event
+                from an estimate, intention or unknown. A matching name alone does not prove a
+                relationship: use returned links. Include relevant record IDs, report missing
+                facts as unknown, and distinguish estimated amounts from agreed or received
+                amounts.
+
+                If a call returns invalid_json, check that vars.crm_query contains the complete
+                JSON object as a string before retrying. Do not claim records are absent when a
+                request failed.
+                DESCRIPTION,
                 'example' => ['operation' => 'list', 'entity' => 'initiative'],
             ],
             'crm_write' => [
                 'name' => 'CRM Write', 'method' => 'POST', 'url' => $appBase . '/api.php?action=crm_write',
-                'description' => 'Create, update or archive CRM records and manage links. Set crm_payload to the complete operation as JSON text. Use crm_read describe for entity fields and relations first. Create: {"operation":"create","entity":"organization","attributes":{"name":"Example","description":"Business context"}}. Required links must accompany creation as links [{"type":"...","target_id":"...","direction":"out"}]. Update: operation update, entity, id, version and changed attributes. Archive: operation archive, entity, id and version. Links: entity link, operation create with type, from_id, to_id; or operation remove with id. Optional request_id makes retries safe. Diary is append-only: corrections require entry_type correction, a diary_supersedes link and all original diary_context links. Money uses integer amount_minor and ISO currency. Never treat estimates as receipts.',
+                'description' => <<<'DESCRIPTION'
+                Create, update or archive CRM records and manage CRM links when the user's
+                request authorizes a write. Use crm_read for searches, existing records, links
+                and entity definitions. Do not use this preset for a read-only request.
+
+                TRANSPORT — REQUIRED FOR EVERY CALL
+
+                This is an http.curl_json POST preset. The HTTP JSON body must be an object
+                with a crm_payload field. That field must be a STRING containing the complete
+                CRM operation as valid compact JSON text.
+
+                Construct the Amygdala task payload in this shape:
+
+                {
+                  "intent": "http.curl_json",
+                  "preset": "crm_write",
+                  "vars": {},
+                  "json_body": {
+                    "crm_payload": "{\"operation\":\"create\",\"entity\":\"organization\",\"attributes\":{\"name\":\"Example\",\"description\":\"Business context\"}}"
+                  }
+                }
+
+                The outer json_body is an object. Its crm_payload value is a string containing
+                one complete JSON operation object. Do not put crm_payload at the task payload
+                top level, and do not send the inner operation directly as json_body. Keep the
+                configured URL and headers unchanged. One call performs one operation.
+
+                CRM OPERATIONS
+
+                The examples below show the inner CRM operation before it is serialized into
+                json_body.crm_payload. Example names and IDs are placeholders; use real values
+                from the request and CRM results.
+
+                - Create:
+                  {"operation":"create","entity":"organization",
+                   "attributes":{"name":"Example","description":"Business context"}}
+
+                - Update: provide operation update, entity, existing id, current version and
+                  an attributes object containing only the fields to change. Use null only
+                  when explicitly clearing an optional field.
+
+                - Archive: provide operation archive, entity, existing id and current version.
+                  Archive does not delete the record's links or reuse its ID.
+
+                - Create a link: use entity link, operation create, type, from_id and to_id.
+                - Remove a link: use entity link, operation remove and the link id.
+
+                Before an unfamiliar write, use crm_read operation describe with the relevant
+                entity to inspect required fields, enums and relation types. Search before
+                creating when identity is uncertain. Use actual IDs and current versions from
+                read responses; do not invent them.
+
+                For record creation, include required initial links in the same operation as
+                a links array of {"type":"...","target_id":"...","direction":"out"} objects,
+                using the direction and cardinality appropriate to the relation.
+
+                Diary entries are append-only. A correction is a new entry with entry_type
+                correction, a diary_supersedes link to the earlier entry and all of its original
+                diary_context links. Do not rewrite the original entry.
+
+                Money uses integer amount_minor and an ISO currency. Keep estimated, agreed
+                and received amounts distinct. Optional request_id supports idempotent retries:
+                reuse the same request_id only for the same operation and payload.
+
+                Check the returned result and report the committed record and IDs. An error is
+                not a successful write. Resolve version conflicts from the current CRM record;
+                do not silently overwrite newer data.
+                DESCRIPTION,
                 'example' => ['operation' => 'create', 'entity' => 'organization', 'attributes' => ['name' => 'Example', 'description' => 'Business context']],
             ],
         ];
