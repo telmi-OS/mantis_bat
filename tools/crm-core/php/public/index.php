@@ -65,7 +65,7 @@ try {
                     if (get_class($failure) !== RuntimeException::class) throw $failure;
                     throw new CrmError(422, 'provision_failed', $failure->getMessage());
                 }
-                $_SESSION['notice'] = 'Both Ghost presets were verified.';
+                $_SESSION['notice'] = 'All four Ghost presets were verified.';
                 crmRedirect('index.php?view=setup');
             case 'import':
                 $upload = $_FILES['data'] ?? null;

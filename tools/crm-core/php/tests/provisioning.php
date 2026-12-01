@@ -27,22 +27,24 @@ function expectFailure(callable $work, string $message): void
 $app = 'https://crm.example.invalid/workspace';
 $preview = Ghost::definitions($app);
 $presets = Ghost::presets($app, 'read-sample-secret', 'write-sample-secret');
-check(count($presets) === 2, 'Two fixed presets');
+check(count($presets) === 4, 'Four fixed presets');
 foreach ($presets as $id => $preset) {
     check(!str_contains($preset->url, '{{'), 'Fixed URL');
     check(preg_match('/^\{\n.*?^\}/ms', $preset->description, $example) === 1, 'Task example is present');
     $task = json_decode($example[0], false, 32, JSON_THROW_ON_ERROR);
     check($task->intent === 'http.curl_json' && $task->preset === $id, 'Example targets the provisioned preset');
-    $payload = $id === 'crm_read' ? $task->vars->crm_query : $task->json_body->crm_payload;
-    check(is_string($payload), 'Example passes the operation as JSON text');
-    $operation = json_decode($payload, false, 32, JSON_THROW_ON_ERROR);
-    check($operation->operation === ($id === 'crm_read' ? 'list' : 'create'), 'Inner operation decodes');
-    if ($id === 'crm_read') {
+    if ($id !== 'crm_write') {
+        check(is_string($task->vars->crm_subject) && !isset($task->json_body), 'GET example supplies a plain subject');
         check($preset->headers->{'X-CRM-Key'} === 'read-sample-secret', 'Read-only key');
-        check($preset->headers->{'X-CRM-Query'} === '{{crm_query}}', 'GET header template');
+        check($preset->headers->{'X-CRM-Subject'} === '{{crm_subject}}', 'GET header template');
     } else {
+        check(json_decode($task->json_body->crm_payload, false, 32, JSON_THROW_ON_ERROR)->operation === 'create', 'POST example decodes');
         check($preset->headers->{'X-CRM-Key'} === 'write-sample-secret', 'Write-only key');
         check($preset->json_template->crm_payload === '{{crm_payload}}', 'POST body template');
+        check(str_contains($preset->description, 'uppercase two-letter code such as "DE"')
+            && str_contains($preset->description, '["supplier","partner"]')
+            && str_contains($preset->description, '{"amount_minor":100000,"currency":"EUR"}'),
+            'WRITE preset supplies concrete country, string array and money formats');
     }
 }
 check(!str_contains(json_encode($preview), 'sample-secret'), 'Preview keeps all keys private');
@@ -66,8 +68,8 @@ $request = function (string $method, ?stdClass $body = null) use (&$remote, &$me
         check(array_keys(get_object_vars($body)) === ['agent_tools'], 'Only agent_tools is sent');
         $remote->data->agent_tools = $body->agent_tools;
         if ($phase === 'truncate') {
-            $remote->data->agent_tools->curl_presets->crm_read = clone $remote->data->agent_tools->curl_presets->crm_read;
-            $remote->data->agent_tools->curl_presets->crm_read->description = 'Truncated by mock';
+            $remote->data->agent_tools->curl_presets->crm_project_overview = clone $remote->data->agent_tools->curl_presets->crm_project_overview;
+            $remote->data->agent_tools->curl_presets->crm_project_overview->description = 'Truncated by mock';
         }
         if ($phase === 'fail-after-write') throw new RuntimeException('Mock connection dropped');
     }
@@ -91,24 +93,24 @@ $phase = 'success';
 check($provision() === 'synthetic-ghost', 'Successful retry verifies Ghost identity');
 check(array_slice($methods, -3) === ['GET', 'POST', 'GET'], 'Verified remote readback');
 $tools = $remote->data->agent_tools;
-check(count(get_object_vars($tools->curl_presets)) === 3 && $tools->enabled, 'Merged presets enabled');
+check(count(get_object_vars($tools->curl_presets)) === 5 && $tools->enabled, 'Merged presets enabled');
 check($tools->enabled_tools === ['native.tool', 'http.curl_json'], 'Unrelated enabled tools preserved');
 check($tools->other_settings == $originalTools->other_settings, 'Unrelated agent settings preserved');
 check($tools->curl_presets->other_module == $originalTools->curl_presets->other_module, 'Unrelated preset preserved');
 check($remote->data->unrelated === 'keep', 'Unrelated settings preserved');
 
-$modified = clone $tools->curl_presets->crm_read;
+$modified = clone $tools->curl_presets->crm_project_overview;
 $modified->description = 'Old prose';
-$tools->curl_presets->crm_read = $modified;
+$tools->curl_presets->crm_project_overview = $modified;
 $phase = 'fail-after-write';
 expectFailure(fn() => $provision('synthetic-ghost'), 'Mock connection dropped');
 $phase = 'success';
 $methods = [];
 check($provision('synthetic-ghost') === 'synthetic-ghost' && $methods === ['GET'], 'Retry after uncertain write detects committed presets');
 expectFailure(fn() => $provision('different-ghost'), 'different Ghost');
-$collision = clone $tools->curl_presets->crm_read;
+$collision = clone $tools->curl_presets->crm_project_overview;
 $collision->url = 'https://other.example.invalid/api.php?action=diary_read';
-$remote->data->agent_tools->curl_presets->crm_read = $collision;
+$remote->data->agent_tools->curl_presets->crm_project_overview = $collision;
 expectFailure(fn() => $provision(), 'another installation');
 
 echo "Mock Ghost settings merge, verification, preset transport and retry tests passed.\n";

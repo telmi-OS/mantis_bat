@@ -20,6 +20,7 @@ final class Crm
 
     public static function route(string $action): array
     {
+        if (isset(Overview::ROUTES[$action])) return [$action, 'read'];
         if (in_array($action, ['crm_read', 'crm_write'], true)) return ['crm', substr($action, 4)];
         $parts = explode('_', $action, 2);
         [$group, $mode] = [$parts[0], $parts[1] ?? ''];
@@ -27,6 +28,12 @@ final class Crm
             throw new CrmError(404, 'not_found', 'Unknown CRM route.');
         }
         return [$group, $mode];
+    }
+
+    public function overview(string $route, string $subject): array
+    {
+        return ['ok' => true] + Database::transaction($this->db,
+            fn(): array => (new Overview($this->records, $this->links))->read($route, $subject), false);
     }
 
     public function read(string $group, stdClass $query): array
