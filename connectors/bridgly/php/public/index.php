@@ -45,7 +45,7 @@ $selection = $pending ? array_keys($config['pending']) : ($config['selected'] ??
 if ($pending): ?>
 <p>Ghost has not confirmed the last update. Review the requested selection below and retry to verify it.</p>
 <?php endif ?>
-<?php foreach(Bridgly::PLATFORMS as $name=>$spec): $checked=in_array('bridgly_search_'.$name,$selection,true); ?><label class="platform"><input type="checkbox" name="platforms[]" value="<?=h($name)?>" <?=$checked?'checked':''?>> <span><strong><?=h($name)?></strong><small><?=h($spec[3])?></small></span></label><?php endforeach ?>
+<?php foreach(Bridgly::PLATFORMS as $name=>$spec): $checked=in_array('bridgly_search_'.$name,$selection,true); ?><label class="platform"><input type="checkbox" name="platforms[]" value="<?=h($name)?>" <?=$checked?'checked':''?>><span class="platform-card"><span class="platform-top"><span class="platform-icon" aria-hidden="true"><?=h(strtoupper(substr($name,0,1)))?></span><span class="platform-tick" aria-hidden="true">✓</span></span><strong><?=h($name)?></strong><small><?=h($spec[3])?></small></span></label><?php endforeach ?>
 </div><?php if (!empty($config['owned']) || !empty($config['pending'])): ?>
 <label class="check"><input type="checkbox" name="remove_all" value="yes"> Remove all managed Bridgly presets (clear all platforms first)</label>
 <?php endif ?>

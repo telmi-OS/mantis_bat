@@ -26,5 +26,5 @@ function readConfig(string $path): ?array {
 try {$config=readConfig($configPath);} catch (Throwable) {http_response_code(500); exit('Private configuration cannot be read.');}
 function loggedIn(?array $config): bool {return $config!==null && isset($_SESSION['admin']) && hash_equals(hash('sha256',$config['password_hash']),$_SESSION['admin']);}
 function redirectTo(string $url): never {header('Location: '.$url,true,303); exit;}
-function startPage(string $title): void {echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).'</title><link rel="stylesheet" href="assets/theme.css"><link rel="stylesheet" href="assets/bridgly.css"></head><body><main><img src="assets/mantis-mini.svg" width="64" alt="Mantis Bat"><h1>'.h($title).'</h1>';}
+function startPage(string $title): void {echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.h($title).'</title><link rel="stylesheet" href="assets/theme.css"><link rel="stylesheet" href="assets/bridgly-ui.css"></head><body><main><img src="assets/mantis-mini.svg" width="64" alt="Mantis Bat"><h1>'.h($title).'</h1>';}
 function endPage(): void {echo '</main></body></html>';}
