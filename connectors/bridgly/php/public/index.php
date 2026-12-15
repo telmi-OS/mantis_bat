@@ -65,8 +65,8 @@ $captions = [
 <form method="post" class="workspace">
     <input type="hidden" name="csrf" value="<?=h(csrf())?>">
     <input type="hidden" name="action" value="deploy">
+    <h2 id="platforms" class="workspace-heading">Search platforms</h2>
     <section aria-labelledby="platforms">
-        <h2 id="platforms">Search platforms</h2>
         <div class="grid">
         <?php foreach (Bridgly::PLATFORMS as $name => $spec):
             $on = isset($selected) ? in_array($name, $selected, true) : in_array('bridgly_search_'.$name, $selection, true);
