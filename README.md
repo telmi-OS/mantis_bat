@@ -106,7 +106,7 @@ The point is simple: make great things on top of `telmi OS`, not around it.
 - [Ghost API v2](docs/ghost-api-v2.md)
 - [Telegram Connector](connectors/telegram/php/README.md)
 - [Private Mail Connector](docs/private-mail-connector.md)
-- [Bridgly Connector](connectors/bridgly/php/README.md)
+- [Bridgly Connector](docs/bridgly-connector.md)
 - [CRM Core Tool](tools/crm-core/php/README.md)
 - [Self-Hosting PHP](docs/self-hosting-php.md)
 - [RAG Prep Tool](docs/rag-prep-tool.md)

@@ -29,7 +29,7 @@ Mantis Bat handles the edge runtime:
 
 ## Available Connectors And Tools
 
-The [project README](../README.md#available-connectors-and-tools) lists every public module and links to its setup documentation. The connectors cover Telegram chat, Private Mail, and Bridgly public social search. The tools cover CRM, memory preparation, Ghost evaluation, Nextcloud meetings, Files sync, and guided shell setup.
+The [project README](../README.md#available-connectors-and-tools) lists every public module and links to its setup documentation. The connectors cover Telegram chat, [Private Mail](private-mail-connector.md), and [Bridgly public social search](bridgly-connector.md). The tools cover CRM, memory preparation, Ghost evaluation, Nextcloud meetings, Files sync, and guided shell setup.
 
 ## Telegram Connector
 
