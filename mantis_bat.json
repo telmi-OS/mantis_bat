@@ -53,6 +53,15 @@
       "runtime": "php",
       "install_type": "php-public",
       "plan_tag": "pro"
+    },
+    "connectors:bridgly:php": {
+      "title": "Bridgly",
+      "short_description": "Install public social search presets for a Ghost using a Bridgly API key.",
+      "entrypoint": "install.php",
+      "icon_repo_path": "connectors/bridgly/php/public/assets/mantis-mini.svg",
+      "runtime": "php",
+      "install_type": "php-public",
+      "plan_tag": "pro"
     }
   }
 }
