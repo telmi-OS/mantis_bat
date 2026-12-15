@@ -48,85 +48,25 @@ It is talking to a system that already supports:
 - <img src="assets/logo/mantis-pixel-bullet.svg" width="14" alt=""> proactive inbox delivery from Ghost to channel
 - <img src="assets/logo/mantis-pixel-bullet.svg" width="14" alt=""> the same product family that also supports managed and hosted deployment paths
 
-## Current Shipping Modules
+## Available Connectors And Tools
 
-Bridgly installs selected public social search presets on a Ghost using a Bridgly API key. See the [Bridgly connector README](connectors/bridgly/php/README.md).
+Mantis Bat includes three connectors and seven tools. Each module README covers its setup and runtime requirements.
 
-The current public implementations are:
+| Connector | What it does |
+| --- | --- |
+| [Telegram](connectors/telegram/php/README.md) | Connects your Telegram bot to a Ghost for chat, memory uploads, and proactive replies. |
+| [Private Mail](connectors/private-mail/php/README.md) | Connects your mailbox to a worker Ghost for summaries and notifications and a separate autonomous Ghost for correspondence. Includes a protected mail app and configurable approval rules. |
+| [Bridgly](connectors/bridgly/php/README.md) | Installs public search presets on a Ghost using a Bridgly API key. Choose from X, LinkedIn, Reddit, Instagram, TikTok, YouTube, and Facebook. |
 
-```text
-connectors/telegram/php/
-connectors/private-mail/php/
-tools/crm-core/php/
-tools/rag-prep/php/
-tools/ghost-eval/php/
-tools/nextcloud-talk-connect/php/
-tools/files-sync/php/
-tools/files-sync-s3/php/
-```
-
-The Telegram connector is built for:
-
-- PHP 8.1+
-- SQLite
-- cURL
-- HTTPS
-- standard PHP hosting
-- browser installer
-- cron or URL cron
-
-It connects a user-owned Telegram bot to a user-owned Ghost through Ghost API v2.
-
-Private Mail connects your own email account to two Ghosts. A worker Ghost summarizes new mail and notifies you; a separate autonomous Ghost handles conversations and replies, asking for approval when your rules require it. You can also use its protected mail app to read, write, and organize messages. Consider adding both Ghosts to relevant team or project groups so they can reach the right people and use available shared context. See the [Private Mail guide](docs/private-mail-connector.md) to get started.
-
-CRM Core is a private SQLite CRM for organizations, contacts, opportunities, transactions, and their business diary. Its protected admin app supports record review, corrections, and JSON data import and export. The installer provisions read and write presets for one Ghost. See the [CRM Core module README](tools/crm-core/php/README.md).
-
-The RAG prep tool is built for:
-
-- PHP 8.1+
-- SQLite
-- cURL
-- ZipArchive
-- fileinfo
-- mbstring
-- DOMDocument
-- iconv
-- zlib
-- HTTPS
-- standard PHP hosting
-- browser installer
-- cron or URL cron
-
-It turns uploaded TXT, PDF, and DOCX source files into one telmi OS-ready `.txt` memory artifact by extracting the text locally and letting a Ghost perform the final semantic chunking. Text-based PDFs are handled by a bundled pure-PHP parser; encrypted and scanned/image-only PDFs are rejected with an explicit message.
-
-The standalone Ghost Eval tool challenges a configured Ghost through realtime Ghost API v2 chat, with selectable RAG memory groups and history settings. The same Ghost judges each answer with RAG and history disabled. Evaluation sets and human-readable Markdown reports use a separately selected group Files space. The tool has its own installer, protected dashboard, SQLite run queue, one-minute cron worker, optional daily or weekly suite scheduling, status, health, and maintenance pages. It does not depend on the RAG Prep tool.
-
-The standalone Nextcloud Talk Connect tool creates public Talk rooms through a protected Mantis Bat GET endpoint. Its installer validates a dedicated Nextcloud service account, generates a Ghost X-Auth key, and displays private setup URLs. The protected dashboard includes copy-ready Ghost preset fields. Concurrent calls with a normalized matching meeting name reuse one room result for five minutes.
-
-The standalone Files Sync tool is a no-auth guided page with two view modes and local macOS and Windows sync clients. Its v6 clients preserve file/folder IDs across recognized moves and propagate file deletions: an unchanged server copy is archived before a local deletion, while server deletions remove tracked local copies without an archive. If a local deletion conflicts with changed server content, server wins and is restored. The page walks a user through configuring one Files space on their computer; it does not store credentials or run the sync itself. See [the Files Sync guide](docs/files-sync-tool.md) for the deletion behavior and safeguards.
-
-The standalone Files Sync AWS S3 tool is a matching no-auth guide with Guided and Read all views. It provides a ready-to-upload AWS Lambda ZIP, an IAM policy template, source and an operations guide for syncing a Telmi Files space with an S3 prefix. AWS performs the sync; the Mantis Bat page does not configure AWS or receive credentials. See [the Files Sync AWS guide](docs/files-sync-s3-tool.md).
-
-Ghost Shell is a guided installer for a shell API on a user-managed Ubuntu VM. The guide provides a downloadable installer and requires a manual server-side activation phrase before command execution is enabled. The API runs on the user's system; the Mantis Bat page does not receive credentials or execute commands. See [the Ghost Shell guide](docs/ghost-shell-tool.md).
-
-The RAG dashboard uses a private bearer URL (`index.php?key=...`), not a traditional password login. It is Hades-compatible: 7 MiB per file and per job, one job per cron call, a 20-second Ghost request timeout, and persisted three-attempt retry handling. GD and external process/PDF binaries are not required.
-
-Current operational pages include:
-
-- install
-- status
-- health
-- pairing recovery
-- maintenance
-
-Current Telegram delivery model:
-
-- normal chat is sent to Ghost API in queued mode
-- history is enabled in the chat request
-- the connector does not wait for a direct assistant reply from `/chat`
-- Ghost replies come back through inbox polling
-- cron polls `/inbox` and `/inbox_groups`
-- the connector keeps its own local inbox backend so Telegram delivery is deduped and time-ordered across both sources
+| Tool | What it does |
+| --- | --- |
+| [CRM Core](tools/crm-core/php/README.md) | Manages linked business records and a diary in a private CRM with Ghost read and write presets and JSON import and export. |
+| [RAG Prep](tools/rag-prep/php/README.md) | Extracts text from TXT, text-based PDF, and DOCX files and uses a Ghost to prepare a memory artifact. |
+| [Ghost Eval](tools/ghost-eval/php/README.md) | Runs evaluation suites against a Ghost with configurable RAG and history settings and publishes Markdown reports to group Files. |
+| [Nextcloud Talk Connect](tools/nextcloud-talk-connect/php/README.md) | Lets a Ghost create public Nextcloud Talk rooms through a protected endpoint. |
+| [Files Sync](tools/files-sync/php/README.md) | Provides a setup guide and local macOS and Windows clients for syncing with a telmi OS Files space. |
+| [Files Sync AWS S3](tools/files-sync-s3/php/README.md) | Provides a setup guide and a deployable AWS Lambda package for syncing a telmi OS Files space with an S3 prefix. |
+| [Ghost Shell](tools/ghost-shell/php/README.md) | Provides a guide and installer for a shell API on a user-managed Ubuntu VM. The API requires manual activation on the server. |
 
 ## Managed And Self-Hosted
 
@@ -164,7 +104,9 @@ The point is simple: make great things on top of `telmi OS`, not around it.
 - [Project Overview](docs/overview.md)
 - [Quickstart](docs/quickstart.md)
 - [Ghost API v2](docs/ghost-api-v2.md)
+- [Telegram Connector](connectors/telegram/php/README.md)
 - [Private Mail Connector](docs/private-mail-connector.md)
+- [Bridgly Connector](connectors/bridgly/php/README.md)
 - [CRM Core Tool](tools/crm-core/php/README.md)
 - [Self-Hosting PHP](docs/self-hosting-php.md)
 - [RAG Prep Tool](docs/rag-prep-tool.md)
@@ -194,7 +136,3 @@ Plain-language boundary:
 - the code and docs in this repository are open under Apache-2.0
 - that does not grant rights to use Teleport AI trademarks
 - that does not grant Ghost credentials, telmi OS service access, hosted runtime, or managed install rights
-
-## Status
-
-This branch contains the Telegram and Private Mail PHP connectors, the RAG Prep and Ghost Eval tools, the standalone Nextcloud Talk Connect PHP tool, the desktop Files Sync guide, and the AWS S3 Files Sync guide with a ready Lambda deployment bundle.

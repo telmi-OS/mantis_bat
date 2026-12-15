@@ -77,6 +77,6 @@ It keeps:
 - Telegram webhook setup
 - the rest of the runtime
 
-## Will other channels be supported?
+## Which connectors are available?
 
-The repository is structured as a connector framework, but the only shipped connector in `v0.1.0` is the Telegram PHP module in `connectors/telegram/php/`.
+Mantis Bat includes Telegram, Private Mail, and Bridgly. See the [project README](../README.md#available-connectors-and-tools) for module descriptions and setup links.
