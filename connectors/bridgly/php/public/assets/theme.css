@@ -1,0 +1,94 @@
+:root {
+    color-scheme: dark;
+    font: 15px/1.5 system-ui, sans-serif;
+    color: #f5f7ff;
+    --muted: #b0bfd5;
+    --line: #d3e6ff26;
+    --mint: #78f3db;
+}
+* { box-sizing: border-box }
+body {
+    min-height: 100vh;
+    margin: 0;
+    background:
+        radial-gradient(ellipse at 12% 27%, #493d8e60, transparent 47%),
+        radial-gradient(ellipse at 90% 60%, #006b8566, transparent 53%),
+        #090f20;
+}
+main { width: min(1120px, 92%); margin: auto; padding: 26px 0 52px }
+header, .brand, .identity, .platform label, details label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+header, .platform label, details label { justify-content: space-between }
+header { padding-bottom: 19px; border-bottom: 1px solid var(--line) }
+.brand { font-size: 17px; font-weight: 650; letter-spacing: -.5px }
+h1, h2, h3, p { margin: 0 }
+h1 { margin-top: 30px; font-size: clamp(32px, 4vw, 46px); line-height: 1.15; letter-spacing: -.05em }
+h2 { font-size: 21px; letter-spacing: -.03em }
+h3 { font-size: 17px; letter-spacing: -.025em }
+p { color: var(--muted); font-size: 14px }
+.intro { margin: 8px 0 28px; font-size: 16px }
+.workspace { display: grid; grid-template-columns: 1.7fr 1fr; gap: 15px 28px; align-items: start }
+.workspace-heading { grid-column: 1 / -1 }
+section, .identity div { min-width: 0 }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0 0 15px }
+.glass, .auth main form, .auth > form {
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: linear-gradient(130deg, #ffffff10, #ffffff04), #18233c88;
+    box-shadow: inset 0 1px #ffffff12, 0 10px 24px #02061b24;
+    backdrop-filter: blur(20px);
+}
+.platform {
+    padding: 18px 20px 14px;
+    background: radial-gradient(ellipse at top left, var(--glow), transparent 76%), linear-gradient(125deg,#ffffff0c,#ffffff04), #15203999;
+}
+.X { --glow: #adc5f628; --logo: #090c14 }
+.LinkedIn { --glow: #228dff33; --logo: #126fc5 }
+.Reddit { --glow: #ff722f30; --logo: #ea4f19 }
+.Instagram { --glow: #f659bb36; --logo: linear-gradient(35deg,#fba83c,#ed297f,#7545ef) }
+.TikTok { --glow: #23d9d32e; --logo: #0b1220 }
+.TikTok svg { filter: drop-shadow(-1px -1px #20e6df) drop-shadow(1px 1px #ff3268) }
+.YouTube { --glow: #ff405631; --logo: #ed1839 }
+.Facebook { --glow: #3d72ff38; --logo: #236beb }
+.icon {
+    flex: none; display: grid; place-items: center; width: 43px; height: 43px;
+    border-radius: 14px; background: var(--logo); color: white;
+    box-shadow: inset 0 1px 2px #ffffff47, 0 4px 12px #02051938;
+}
+.identity p, .help { font-size: 13px }
+.platform label { margin-top: 15px; padding-top: 12px; border-top: 1px solid #ffffff15; font-size: 13px; color: #ced9eb }
+input, select, button { font: inherit; border-radius: 12px; color: inherit; border: 1px solid var(--line) }
+select, button, summary { cursor: pointer }
+select { min-width: 86px; padding: 8px 12px; background: #0c152bcc; font-weight: 650; color: #e2ebff }
+option { color: white; background: #122139 }
+.platform:has(option[value=yes]:checked) { border-color: #64e6d595 }
+select:has(option[value=yes]:checked) { color: var(--mint); background: #093d40; border-color: #65dec873 }
+select:hover, input:hover { border-color: #91bbda88 }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px }
+.credits { align-self: center; padding: 14px 20px }
+.credits h3 { font-size: 14px; margin-bottom: 5px; color: #d1dcf0 }
+.connection, .auth > form { display: grid; gap: 20px; padding: clamp(20px, 2.4vw, 30px) }
+.connection h2 { margin-bottom: -12px }
+b { color: #e4ecfc; font-weight: 550 }
+.connection label, .auth label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; min-width: 0 }
+input { width: 100%; min-width: 0; padding: 13px; font-weight: 400; background: #060f238f }
+input::placeholder { color: #94a4bd }
+button { padding: 13px 18px; background: linear-gradient(105deg,#86f5cd,#65def5); color: #081c2e; font-weight: 700 }
+button span { margin-left: 6px }
+button:hover { filter: brightness(1.1) }
+.quiet { background: #ffffff08; color: #dae6fc; padding: 8px 16px; font-size: 13px; font-weight: 500 }
+.auth { max-width: 480px }
+.auth > p, .auth > form, details { margin-top: 18px }
+details p { margin: 12px 0 }
+.notice, .error { margin: 18px 0; padding: 14px 18px; border-radius: 14px; color: #affce1; background: #124140 }
+.error { color: #ffd1de; background: #472539 }
+@media (max-width: 940px) { .workspace { grid-template-columns: 1fr; gap: 12px } }
+@media (max-width: 580px) {
+    .grid { grid-template-columns: 1fr }
+    main { padding-top: 16px }
+    .platform { padding: 16px }
+    input, select { font-size: 16px }
+}

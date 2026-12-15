@@ -50,6 +50,8 @@ It is talking to a system that already supports:
 
 ## Current Shipping Modules
 
+Bridgly installs selected public social search presets on a Ghost using a Bridgly API key. See the [Bridgly connector README](connectors/bridgly/php/README.md).
+
 The current public implementations are:
 
 ```text

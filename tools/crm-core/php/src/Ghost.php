@@ -65,6 +65,8 @@ final class Ghost
             'crm_write' => [
                 'name' => 'CRM Write', 'method' => 'POST', 'url' => $appBase . '/api.php?action=crm_write',
                 'description' => <<<'DESCRIPTION'
+                **One `crm_write` call performs one operation on one record or one standalone link.** If ten records need writes, plan ten separate tasks. Creating a record can include its initial links in the same call.
+
                 Create, update or archive CRM records and manage CRM links when the user's
                 request authorizes a write. Use the project or contact overview to find
                 existing IDs and versions when needed. See the fixed write model below. Do not use this preset for a read-only request.
