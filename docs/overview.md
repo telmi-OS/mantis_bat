@@ -27,39 +27,11 @@ Mantis Bat handles the edge runtime:
 - approval boundaries
 - Ghost execution logic
 
-## Current Public Release
+## Available Connectors And Tools
 
-The current shipped modules are:
+The [project README](../README.md#available-connectors-and-tools) lists every public module and links to its setup documentation. The connectors cover Telegram chat, [Private Mail](private-mail-connector.md), and [Bridgly public social search](bridgly-connector.md). The tools cover CRM, memory preparation, Ghost evaluation, Nextcloud meetings, Files sync, and guided shell setup.
 
-- one Telegram bot connector for PHP in `connectors/telegram/php/`
-- one RAG prep utility tool for PHP in `tools/rag-prep/php/`
-- one standalone Ghost Eval utility tool for PHP in `tools/ghost-eval/php/`
-- one Nextcloud Talk meeting-link utility tool for PHP in `tools/nextcloud-talk-connect/php/`
-- one no-auth Files Sync guide with local macOS and Windows clients in `tools/files-sync/php/`
-- one no-auth AWS S3 Files Sync guide with a ready Lambda deployment package in `tools/files-sync-s3/php/`
-- one Ghost Shell guide with a locked-by-default Ubuntu installer in `tools/ghost-shell/php/`
-
-The repository is shaped as a connector framework, and this is what is public today:
-
-- one Telegram PHP connector module in `connectors/telegram/php/`
-- one Private Mail connector in `connectors/private-mail/php/`, using a worker Ghost for summaries and a separate autonomous Ghost for correspondence; see the [Private Mail guide](private-mail-connector.md)
-- one RAG prep PHP tool in `tools/rag-prep/php/`
-- one standalone Ghost Eval PHP tool in `tools/ghost-eval/php/`
-- one Nextcloud Talk Connect PHP tool in `tools/nextcloud-talk-connect/php/`
-- one Files Sync guide module in `tools/files-sync/php/`
-- one AWS S3 Files Sync guide module in `tools/files-sync-s3/php/`
-- one Ghost Shell guide module in `tools/ghost-shell/php/`
-- one private paired Telegram owner
-- Ghost chat submission through `POST /chat` in queued mode
-- Ghost chat history enabled in the request payload
-- Ghost inbox polling through cron for replies, proactive delivery, and active-group inbox fan-out
-- local SQLite inbox buffering for dedupe, baseline seeding, and cross-feed ordering
-- memory upload through `bat_memory_up:`
-- pairing recovery through `pairing.php`
-- protected maintenance actions through `maintenance.php`
-- TXT, PDF, and DOCX intake for Ghost-driven telmi OS artifact generation
-- group Files-based Ghost evaluation suites and Markdown reports
-- a guided Files-space sync walkthrough and downloadable local clients
+## Telegram Connector
 
 Core flows:
 
