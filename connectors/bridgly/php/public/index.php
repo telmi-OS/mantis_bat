@@ -38,17 +38,17 @@ if (!loggedIn($config)): ?>
 <?php else: ?>
 <p>Choose public content searches for this Ghost. Calls use Bridgly credits when a suitable cached result is unavailable. Results up to one hour old are accepted.</p>
 <p>The JWT is used only for this setup request. The Bridgly key is installed in the selected Ghost presets; private Ghost settings backups also contain credentials. Enter both again when deploying. Removal only needs the Ghost JWT.</p>
-<form method="post"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="deploy"><fieldset><legend>Platforms</legend>
+<form method="post"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="deploy"><fieldset><legend>Choose your platforms</legend><p class="section-intro">Select the public searches your Ghost can use.</p><div class="platform-grid">
 <?php
 $pending = !empty($config['verification_pending']) || !empty($config['pending']);
 $selection = $pending ? array_keys($config['pending']) : ($config['selected'] ?? []);
 if ($pending): ?>
 <p>Ghost has not confirmed the last update. Review the requested selection below and retry to verify it.</p>
 <?php endif ?>
-<?php foreach(Bridgly::PLATFORMS as $name=>$spec): $checked=in_array('bridgly_search_'.$name,$selection,true); ?><label class="check"><input type="checkbox" name="platforms[]" value="<?=h($name)?>" <?=$checked?'checked':''?>> <?=h($name)?> — <?=h($spec[3])?></label><?php endforeach ?>
-<?php if (!empty($config['owned']) || !empty($config['pending'])): ?>
+<?php foreach(Bridgly::PLATFORMS as $name=>$spec): $checked=in_array('bridgly_search_'.$name,$selection,true); ?><label class="platform"><input type="checkbox" name="platforms[]" value="<?=h($name)?>" <?=$checked?'checked':''?>> <span><strong><?=h($name)?></strong><small><?=h($spec[3])?></small></span></label><?php endforeach ?>
+</div><?php if (!empty($config['owned']) || !empty($config['pending'])): ?>
 <label class="check"><input type="checkbox" name="remove_all" value="yes"> Remove all managed Bridgly presets (clear all platforms first)</label>
 <?php endif ?>
 </fieldset>
-<label>Ghost API v2 base URL<input type="url" name="ghost_base" value="<?=h(post('ghost_base')?:($config['ghost_base']??'https://dev.telmi-ai.com/api/ghost/v2'))?>" required></label><label>Ghost JWT with settings access<input type="password" name="ghost_jwt" autocomplete="off" required></label><label>Bridgly API key<input type="password" name="bridgly_key" autocomplete="off"></label><p>Enable agentic mode for the Ghost. Deselecting a platform removes its installer-managed preset. Existing or externally changed presets with the same name must be renamed or removed before continuing.</p><button>Deploy and verify presets</button></form><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="logout"><button>Sign out</button></form>
+<label>Ghost API v2 base URL<input type="url" name="ghost_base" value="<?=h(post('ghost_base')?:($config['ghost_base']??'https://dev.telmi-ai.com/api/ghost/v2'))?>" required></label><label>Ghost JWT with settings access<input type="password" name="ghost_jwt" autocomplete="off" required></label><label>Bridgly API key<input type="password" name="bridgly_key" autocomplete="off"></label><p>Enable Autonomous Mode for the Ghost. Setup enables Action Mode. Deselecting a platform removes its installer-managed preset. Existing or externally changed presets with the same name must be renamed or removed before continuing.</p><button>Deploy and verify presets</button></form><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="logout"><button>Sign out</button></form>
 <?php endif; endPage();

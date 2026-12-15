@@ -9,11 +9,15 @@ foreach($presets as $preset) {check(!str_contains($preset->url,'?'),'fixed URL')
 check($presets['bridgly_search_LinkedIn']->json_template->count===10,'LinkedIn limit');
 check($presets['bridgly_search_Facebook']->json_template->count===8,'Facebook limit');
 check($presets['bridgly_search_X']->json_template->sortOrder==='{{sortOrder}}','X sort');
-$settings=(object)['data'=>(object)['ghost_uuid'=>'ghost-1','agentic_enabled'=>true,'agent_tools'=>(object)['enabled'=>false,'enabled_tools'=>[],'curl_presets'=>(object)['unrelated'=>(object)['url'=>'https://example.com']]]]];
+$settings=(object)['data'=>(object)['ghost_uuid'=>'ghost-1','agentic_enabled'=>false,'autonomy_enabled'=>true,'agent_tools'=>(object)['enabled'=>false,'enabled_tools'=>[],'curl_presets'=>(object)['unrelated'=>(object)['url'=>'https://example.com']]]]];
 $request=static function(string $method, ?object $body=null) use (&$settings): object {if ($method==='POST') $settings->data->agent_tools=$body->agent_tools; return unserialize(serialize($settings));};
 $config=['owned'=>[],'pending'=>[]]; $saved=null; $backups=0;
 $save=static function(array $c) use (&$saved): void {$saved=$c;}; $backup=static function(object $s) use (&$backups): void {$backups++;};
 $x=Bridgly::presets(['X','Reddit'],$key);
+$settings->data->autonomy_enabled=false;
+try { Bridgly::provision($request,$x,$config,$save,$backup); throw new Exception('Disabled autonomy accepted'); }
+catch (RuntimeException $e) { check(str_contains($e->getMessage(), 'Autonomous Mode'), 'Autonomy required'); }
+$settings->data->autonomy_enabled=true;
 $config=Bridgly::provision($request,$x,$config,$save,$backup);
 check(isset($settings->data->agent_tools->curl_presets->unrelated),'preserve unrelated');
 check($backups===1 && $config['ghost_uuid']==='ghost-1','backup and pin');

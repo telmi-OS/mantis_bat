@@ -155,8 +155,8 @@ final class Bridgly {
     }
 
     private static function settings(stdClass $response, bool $deploy): array {
-        if ($deploy && ($response->data->agentic_enabled ?? false) !== true) {
-            throw new RuntimeException('Enable agentic mode for the Ghost and retry.');
+        if ($deploy && ($response->data->autonomy_enabled ?? false) !== true) {
+            throw new RuntimeException('Enable Autonomous Mode for the Ghost and retry.');
         }
         $tools = $response->data->agent_tools ?? null;
         if ($tools === null && $deploy) $tools = new stdClass();
