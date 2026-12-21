@@ -220,4 +220,69 @@ check(array_column($contactDiary['entries'], 'id') === [$contactEntry, $contactC
     && $contactDiary['entries'][1]['supersedes_id'] === $contactEntry,
     'Contact overview includes directly linked diary entries and correction references');
 
+// The first 100 links must never hide an email recipient, even when discovered through an activity.
+$crm = new Crm(Database::open(':memory:'));
+$crm->import($fixture);
+$createRecord = static function (string $entity, array $attributes, array $links = []) use ($crm): string {
+    $request = object(['operation' => 'create', 'entity' => $entity, 'attributes' => $attributes, 'links' => $links]);
+    return $crm->write('crm', $request, 'test')['record']['id'];
+};
+$follow = static fn(array $call): array => $crm->overview($call['preset'], $call['vars']['crm_subject'], true);
+$emptyProject = $createRecord('initiative', ['title' => 'Diary only', 'description' => 'Test.', 'kind' => 'project', 'status' => 'active']);
+$emptyBrief = $crm->overview('crm_project_overview', $emptyProject, true);
+check($emptyBrief['overview_complete'] && !$emptyBrief['more_details_available'], 'Empty overview needs no additional pages');
+for ($i = 0; $i < 6; $i++) {
+    $createRecord('diary_entry', ['entry_type' => 'event'] + $diary, [$link('diary_context', $emptyProject)]);
+}
+$historyBrief = $crm->overview('crm_project_overview', $emptyProject, true);
+check($historyBrief['more_details_available'] && count($follow($historyBrief['diary']['next'])['diary']['entries']) === 1,
+    'Diary alone can offer older history');
+$recipient = $createRecord('contact', ['name' => 'Late contact', 'description' => 'Test.', 'email' => 'late@example.invalid']);
+$activities = [];
+for ($i = 1; $i <= 106; $i++) {
+    $activities[] = $createRecord('interaction', [
+        'title' => "Email $i", 'description' => str_repeat('Outreach. ', 30), 'channel' => 'email',
+        'direction' => 'outbound', 'status' => 'completed', 'occurred_at' => '2026-12-21T14:00:00Z',
+    ], [$link('interaction_context', 'INI-000001'), $link('interaction_participant', $i === 106 ? $recipient : 'CON-000001')]);
+    $createRecord('diary_entry', ['entry_type' => 'event'] + $diary, [$contactContext, $contexts[0]]);
+}
+$brief = $crm->overview('crm_project_overview', 'Example supplier', true);
+check($brief['counts']->interaction === 106 && $brief['overview_complete'] && $brief['more_details_available']
+    && $brief['sections']->interactions['shown'] === 5 && $brief['sections']->interactions['total'] === 106
+    && $brief['related']->interaction[0]['description_is_excerpt']
+    && !array_key_exists('related_truncated', $brief)
+    && $brief['related']->interaction[0]['id'] === end($activities)
+    && in_array($recipient, array_column($brief['related']->contact, 'id'), true),
+    'Newest activity and its participant appear in the first briefing beyond 100 links');
+$full = $crm->overview('crm_project_overview', 'INI-000001/' . end($activities), true);
+check(strlen($full['related']->interaction[0]['attributes']['description']) === 300
+    && !isset($full['initiative']['attributes']['description']), 'Single detail restores complete prose without repeating project text');
+reject(fn() => $crm->overview('crm_project_overview', 'INI-000001/interactions/ORG-000001', true), 422);
+reject(fn() => $crm->overview('crm_project_overview', 'INI-000001/ORG-999999', true), 422);
+$call = $brief['sections']->interactions['detail'];
+$seen = [];
+while ($call !== null) {
+    $page = $follow($call);
+    check(!isset($page['related_truncated']) && !isset($page['overview_complete']) && $page['total'] === 106, 'Detail pages report their section total');
+    array_push($seen, ...array_column($page['related']->interaction, 'id'));
+    check(count($seen) <= 106, 'Activity pagination advances');
+    $call = $page['next'];
+}
+check($seen === array_reverse($activities), 'All interaction pages resolve ties deterministically');
+$contactBrief = $crm->overview('crm_contact_overview', 'CONTACT@example.invalid', true);
+check($contactBrief['contact']['id'] === 'CON-000001', 'Resolve an email recipient without a contact ID');
+foreach ([$brief, $contactBrief] as $overview) {
+    $history = $overview['diary'];
+    $expected = $history['total'];
+    $ids = array_column($history['entries'], 'id');
+    check($overview['overview_complete'] && $overview['more_details_available']
+        && !array_key_exists('has_more', $history), 'Older diary pages are optional navigation');
+    while (isset($history['next'])) {
+        $history = $follow($history['next'])['diary'];
+        $ids = [...array_column($history['entries'], 'id'), ...$ids];
+        check(count($ids) <= $expected, 'Diary pagination advances');
+    }
+    check($expected > 100 && count(array_unique($ids)) === $expected, 'Every dated entry reachable across diary pages');
+}
+
 echo "CRM records, transactional import/export, links, diary, version and retry tests passed.\n";

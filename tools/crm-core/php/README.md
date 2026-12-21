@@ -19,6 +19,12 @@ CRM Core is a private PHP and SQLite tool for managing linked business records a
 4. If provisioning fails, open **Setup** and use **Verify or retry provisioning** with the JWT. A retry checks the existing settings before attempting another write. CRM saves the Ghost identity before sending credentials. If a settings write is interrupted, retry with a JWT for that same Ghost.
 5. Open **Import and export** to upload a `crm-data-v1` file. The [synthetic example](tests/fixtures/crm.example-data.json) imports six records and seven links and can be used to explore an initiative, its opportunity, and their shared diary entry.
 
+### Updating an existing instance
+
+Back up private storage, then update the application files (`public/` and `src/`) at the same instance URL. Keep the existing private `storage/` with its SQLite database, configuration, and keys. The compact view requires no schema migration.
+
+Sign in, open **Setup**, enter a settings JWT for the registered Ghost and click **Verify or retry provisioning**. This refreshes all four CRM presets, replacing any manual edits to them. CRM backs up settings before writing, preserves unrelated presets and verifies the result. A fresh install provisions these presets automatically.
+
 Setup follows the Private Mail public/private split. Hades serves `public/` and keeps `src/` and `storage/` in private instance storage. The browser session opens the app after setup. Future sessions use the admin password.
 
 For another PHP host, copy the module with `public/`, `src/`, and `storage/` as siblings. Serve only `public/` over HTTPS. Make `storage/` writable by PHP and restrict it to the application account. Restrict access to the site while completing the first install, then allow HTTPS access from the Ghost. Open `install.php` and follow the same steps.
@@ -39,12 +45,18 @@ All endpoints use fixed URLs under `api.php?action=…`. Include `X-CRM-Key` as 
 
 | Action | Method | Scope |
 | --- | --- | --- |
-| `crm_project_overview` | GET | Initiative, business records, opportunity parties and their relationship participants, affiliations, links, and five recent diary entries |
-| `crm_project_diary` | GET | Latest 100 entries for the initiative, ordered chronologically, including corrections |
-| `crm_contact_overview` | GET | Contact, organizations, affiliations, roles, directly connected business records, and the latest 100 directly linked diary entries with corrections |
-| `crm_write` | POST | Record and link mutations |
+| `crm_project_overview` | GET | Project, stakeholders, opportunities, recent activity and five recent diary entries |
+| `crm_project_diary` | GET | Dated history and corrections, newest page first |
+| `crm_contact_overview` | GET | Contact, affiliations, relationships, linked records and five recent diary entries |
+| `crm_write` | POST | One record or standalone link per task, with initial links allowed on record creation |
 
-Send a plain CRM ID or case-insensitive name fragment in `X-CRM-Subject`. Ghost fills that header from `vars.crm_subject`. The URL contains only the fixed action. Name matches return candidates when ambiguous, capped at 20 with a total count. Overviews include archived records, source IDs, versions, links, and scope. Related records are capped at 100 and report truncation. Diary responses report total and whether more entries exist. The authenticated detailed read routes remain available to API clients.
+Ghost supplies the name fragment or ID in `vars.crm_subject`, mapped to `X-CRM-Subject`. Refreshed GET presets also set the fixed header `X-CRM-View: compact`. Contacts accept an exact email address. Ambiguous searches return up to 20 candidates and the total. Callers without the compact header retain the earlier response format and 100-related-record cap.
+
+Describe the outcome in everyday language. The Ghost selects the relevant presets and uses existing context to resolve records and links. The briefing includes source IDs, versions, roles, email addresses where available and typed links. Check which records are connected before writing. A project includes direct links, opportunity parties and activity, interaction participants, disclosure recipients, relationship participants and affiliations at included organizations. A contact includes direct links, affiliation endpoints and participants in linked relationships. Both include archived records. Diary entries must be explicitly linked to the requested context.
+
+Compact overviews count all records in scope before selecting summaries. Each nonempty section reports `total`, `shown` and a ready-to-use `detail` call. People includes up to 75 summaries, opportunities and transactions 30, interactions and disclosures 5, evidence, notes and tags 5, and linked projects 10. Activity is sorted by event or sharing time with creation time as fallback. `overview_complete` confirms that the CRM evaluated membership and counts within the stated scope. `more_details_available` indicates additional records or older diary entries beyond the preview. Summary fields are selective even when every record is represented. Read the full record before replacing text marked `description_is_excerpt`.
+
+For more detail, copy the returned `preset` and `vars` into an `http.curl_json` task. For example, `INI-000001/people` in the subject starts the full section and `INI-000001/OPP-000001` reads one related record. Section pages contain up to 25 full records. Follow `next` when the task needs more records. Diary previews supply `diary.next` for older entries, with up to 25 entries per page in chronological order. Check relevant pages before concluding that a record is absent. A successful write returns the committed record or link for verification. Each call reads a consistent snapshot. If records move or disappear during a multi-page audit, restart the affected section.
 
 POST takes a JSON operation object, up to 256 KiB. For example, send this body to `api.php?action=crm_write`:
 
@@ -101,4 +113,4 @@ The HTTP test runs a temporary PHP server, provisions against a loopback TLS Gho
 
 ## Release archive
 
-Run `tools/crm-core/php/scripts/package-release.sh 0.1.0` from the repository root. The archive includes the module, synthetic test fixture and checks. It excludes live instance storage.
+Run `tools/crm-core/php/scripts/package-release.sh 0.2.0` from the repository root. The archive includes the module, synthetic test fixture and checks. It excludes live instance storage.
