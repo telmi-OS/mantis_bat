@@ -9,7 +9,9 @@ function mkSecureRequest():bool {
     return function_exists('runtime_hades_public_url')
         && preg_match('~\A/hades/[a-f0-9]{24,64}/~', (string)($_SERVER['SCRIPT_NAME'] ?? '')) === 1;
 }
-function mkSession():void{if(session_status()!==PHP_SESSION_ACTIVE){ini_set('session.use_strict_mode','1');session_name('mantis_parent_'.substr(hash('sha256',dirname(__DIR__)),0,12));session_set_cookie_params(['httponly'=>true,'secure'=>mkSecureRequest(),'samesite'=>'Strict','path'=>rtrim(dirname($_SERVER['SCRIPT_NAME']??'/'),'/').'/']);session_start();}if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(24));}
+// Parent email links arrive through cross-site top-level navigation. Lax keeps
+// the session across the clean-URL redirect; state changes still require CSRF.
+function mkSession():void{if(session_status()!==PHP_SESSION_ACTIVE){ini_set('session.use_strict_mode','1');session_name('mantis_parent_'.substr(hash('sha256',dirname(__DIR__)),0,12));session_set_cookie_params(['httponly'=>true,'secure'=>mkSecureRequest(),'samesite'=>'Lax','path'=>rtrim(dirname($_SERVER['SCRIPT_NAME']??'/'),'/').'/']);session_start();}if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(24));}
 function mkCsrf():void{if(!hash_equals($_SESSION['csrf']??'',(string)($_POST['csrf']??'')))throw new RuntimeException('Session expired. Reload and retry.');}
 function mkForm():string{return '<input type="hidden" name="csrf" value="'.mkh($_SESSION['csrf']).'">';}
 function mkFooter():string{return '<footer><strong>Mantis Kids Chat</strong><p>teleport AI Solutions Ltd · Powered by telmi OS</p><a href="https://teleport-ai.com" rel="noreferrer">Legal / Rechtliches</a></footer>';}
