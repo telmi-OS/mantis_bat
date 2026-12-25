@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Mantis Kids Chat",
+  "short_name": "Mantis",
+  "description": "Parent-approved friendships. Private one-to-one chats.",
+  "start_url": "./chat.php",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f4fc",
+  "theme_color": "#6030c8",
+  "icons": [
+    {"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

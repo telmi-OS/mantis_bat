@@ -1,0 +1,90 @@
+<?php
+declare(strict_types=1);
+header('Content-Type: text/html; charset=utf-8');
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+?><!doctype html>
+<html lang="en" data-theme="mantis">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6030c8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mantis Kids Chat">
+  <title>Mantis Kids Chat</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/themes/mantis.css">
+  <link rel="stylesheet" href="assets/themes/ocean.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script src="assets/js/preferences.js"></script>
+  <script src="assets/vendor/sodium.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <section id="welcome" class="welcome">
+    <header class="welcome-top"><a class="wordmark" href="./"><img src="assets/icons/icon-192.png" width="44" height="44" alt=""><span>Mantis <strong>Kids Chat</strong></span></a><button type="button" class="quiet language-toggle" data-i18n="languageToggle">Deutsch</button></header>
+    <main class="welcome-content">
+      <div class="hero-art"><div class="hero-orbit"></div><img src="assets/icons/mascot.png" width="660" height="440" alt="Mantis" class="hero-mascot"><span class="hero-star star-one" aria-hidden="true">✦</span><span class="hero-star star-two" aria-hidden="true">✧</span><span class="hero-note" data-i18n="heroNote">Little chats. Big friendships.</span></div>
+      <div class="welcome-card">
+        <span class="eyebrow" data-i18n="welcomeEyebrow">YOUR FRIENDS. YOUR SPACE.</span>
+        <h1 data-i18n="welcomeTitle">Hey, let's chat!</h1>
+        <p class="lead" data-i18n="welcomeLead">A little place for your favourite people. Messages, emojis and voice notes, just between friends.</p>
+        <div id="loading" class="notice" data-i18n="loading">Getting your space ready…</div>
+        <form id="unlock-form" hidden>
+          <label for="unlock-pass" data-i18n="unlockLabel">Your device passphrase</label>
+          <input id="unlock-pass" type="password" autocomplete="current-password" required minlength="10" maxlength="200">
+          <p class="field-help" data-i18n="unlockHelp">This unlocks the chats saved on this device.</p>
+          <button type="submit" class="primary wide" data-i18n="unlock">Unlock my chats</button>
+          <p class="field-help" data-i18n="forgotWarning">Forgot it? Your parent can reconnect the account, but cannot recover the chats or keys on this device.</p>
+        </form>
+        <form id="enroll-form" hidden>
+          <p class="notice" data-i18n="enrollIntro">Your parent has invited you. Let's make this device your chat home.</p>
+          <label for="new-pass" data-i18n="newPassLabel">Choose a device passphrase</label>
+          <input id="new-pass" type="password" autocomplete="new-password" required minlength="10" maxlength="200">
+          <label for="confirm-pass" data-i18n="confirmPass">One more time</label>
+          <input id="confirm-pass" type="password" autocomplete="new-password" required minlength="10" maxlength="200">
+          <p class="field-help" data-i18n="passHelp">Use at least 10 characters. Ask your parent to help you keep it safe. It protects chats stored on this device.</p>
+          <button type="submit" class="primary wide" data-i18n="start">Make myself at home</button>
+        </form>
+        <div id="no-enrollment" hidden><p class="notice" data-i18n="askParent">First time here? Ask your parent to create your profile and open your personal device link.</p><a class="button primary wide" href="parent.php" data-i18n="parentStart">Parents: get started</a></div>
+        <div id="startup-error" class="notice danger" role="alert" hidden></div>
+        <div class="trust-row"><span aria-hidden="true">♡</span><span data-i18n="trust">Parent-approved friends · Chats stay on your device</span></div>
+      </div>
+    </main>
+    <footer class="welcome-footer"><span>teleport AI Solutions Ltd</span><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer">Powered by telmi OS</a><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer" data-i18n="legal">Legal & privacy</a></footer>
+  </section>
+
+  <div id="chat-app" class="app" hidden>
+    <aside class="sidebar" id="sidebar">
+      <header class="sidebar-header"><a class="wordmark" href="./"><img src="assets/icons/icon-192.png" width="44" height="44" alt=""><span>Mantis <strong>Kids Chat</strong></span></a><button id="settings-button" class="icon-button" type="button" data-title="settings" aria-label="Settings">⚙</button></header>
+      <div class="sidebar-title"><h1 data-i18n="chats">Your chats</h1><a href="parent.php" class="quiet-link" data-i18n="addFriend">+ Add a friend</a></div>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="contact-search" type="search" data-placeholder="searchFriends" placeholder="Find a friend" autocomplete="off"></label>
+      <div id="connection-status" class="connection" role="status" aria-live="polite"></div>
+      <div id="contacts" class="contacts" aria-label="Conversations"></div>
+      <div id="empty-contacts" class="empty-contacts" hidden><span class="empty-icon" aria-hidden="true">♡</span><p data-i18n="noFriends">Your friends will appear here after your parents pair you.</p><a href="parent.php" data-i18n="askParentLink">Ask your parent</a></div>
+      <footer class="sidebar-footer"><div class="my-profile"><span id="my-avatar" class="avatar small"></span><div><strong id="my-name"></strong><span data-i18n="yourSpace">Your own little space</span></div><button id="lock-button" type="button" class="icon-button" data-title="lock" aria-label="Lock">◈</button></div><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer">Powered by telmi OS</a></footer>
+    </aside>
+    <main class="chat-main">
+      <section id="chat-empty" class="chat-empty"><div class="empty-art"><img src="assets/icons/mascot.png" width="480" height="320" alt="Mantis"></div><span class="eyebrow" data-i18n="helloAgain">A HELLO GOES A LONG WAY</span><h2 data-i18n="pickFriend">Pick a friend. Make their day.</h2><p data-i18n="pickFriendHelp">Your conversations live here, just on this device.</p><button id="show-chats" class="primary mobile-only" type="button" data-i18n="chats">Your chats</button></section>
+      <section id="conversation" class="conversation" hidden>
+        <header class="conversation-header"><button id="back-button" class="icon-button back-button" type="button" data-title="back" aria-label="Back">‹</button><span id="peer-avatar" class="avatar"></span><div class="peer-title"><h2 id="peer-name"></h2><span id="peer-status"></span></div><button id="verify-button" class="icon-button" type="button" data-title="verify" aria-label="Verify contact">♧</button></header>
+        <div id="contact-warning" class="notice danger" hidden></div>
+        <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+        <div id="voice-tray" class="voice-tray" hidden><span id="recording-status" role="status"></span><audio id="voice-preview" controls hidden></audio><button id="stop-recording" class="secondary" type="button" data-i18n="stop">Stop</button><button id="discard-voice" class="quiet" type="button" data-i18n="discard">Discard</button><button id="send-voice" class="primary" type="button" data-i18n="send" hidden>Send</button></div>
+        <div id="emoji-picker" class="emoji-picker" hidden aria-label="Emojis"></div>
+        <form id="composer" class="composer"><button id="emoji-button" class="icon-button" type="button" data-title="emojis" aria-label="Emojis">☺</button><label class="sr-only" for="message-input" data-i18n="message">Message</label><textarea id="message-input" rows="1" maxlength="8000" data-placeholder="messagePlaceholder" placeholder="Say something nice…"></textarea><button id="record-button" class="icon-button" type="button" data-title="record" aria-label="Record voice message"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button><button id="send-button" class="primary send-button" type="submit" data-title="send" aria-label="Send"><span aria-hidden="true">➤</span></button></form>
+        <p class="transport-note" data-i18n="transportNote">Encrypted between friends. Server copies disappear after receipt.</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="settings-dialog"><form method="dialog" class="dialog-header"><h2 data-i18n="settings">Your space</h2><button class="icon-button" aria-label="Close">×</button></form><div class="dialog-body"><label for="profile-name" data-i18n="displayName">Your display name</label><input id="profile-name" maxlength="50" autocomplete="nickname"><label for="profile-photo" data-i18n="profilePhoto">Your picture</label><input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp"><p class="field-help" data-i18n="profilePrivacy">Only paired friends can see your name and picture.</p><button id="save-profile" class="primary" type="button" data-i18n="saveProfile">Save profile</button><hr><label for="language-select" data-i18n="language">Language</label><select id="language-select"><option value="en">English</option><option value="de">Deutsch</option></select><label for="theme-select" data-i18n="theme">Look & feel</label><select id="theme-select"><option value="mantis">Mantis</option><option value="ocean">Ocean</option></select><button id="install-button" class="secondary wide" type="button" data-i18n="install" hidden>Install app</button><p class="field-help" data-i18n="installHelp">On iPhone: Share → Add to Home Screen. Keep the app open to receive messages; it catches up when you return.</p><p class="field-help" data-i18n="storageWarning">Clearing browser data or removing this app can erase your chats. Parent account recovery cannot bring them back.</p><a href="parent.php" data-i18n="parentControls">Parent controls</a><p class="legal">Mantis Kids Chat · teleport AI Solutions Ltd<br><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer">Powered by telmi OS · <span data-i18n="legal">Legal & privacy</span></a></p></div></dialog>
+  <dialog id="verify-dialog"><form method="dialog" class="dialog-header"><h2 data-i18n="verify">Verify contact</h2><button class="icon-button" aria-label="Close">×</button></form><div class="dialog-body"><p data-i18n="verifyHelp">Compare this code with your friend's device in person or through your parents. Both devices must show the same code.</p><code id="safety-code" class="safety-code"></code><p class="field-help" data-i18n="verifyNote">The code checks the keys used for this friendship. A changed key needs a new parent-approved pairing.</p><button id="mark-verified" class="primary wide" type="button" data-i18n="markVerified">We compared the code</button></div></dialog>
+</body>
+</html>

@@ -1,5 +1,14 @@
 {
   "modules": {
+    "tools:mantis-kids-chat:php": {
+      "title": "Mantis Kids Chat",
+      "short_description": "Parent-approved one-to-one chat with text, emojis and voice in German and English.",
+      "entrypoint": "install.php",
+      "icon_repo_path": "tools/mantis-kids-chat/php/public/assets/icons/icon-192.png",
+      "runtime": "php",
+      "install_type": "php-public",
+      "plan_tag": "pro"
+    },
     "tools:crm-core:php": {
       "title": "CRM Core",
       "short_description": "A private CRM with linked business records, a chronological diary, JSON import/export, and Ghost tools.",

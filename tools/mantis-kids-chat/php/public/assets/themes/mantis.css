@@ -1,0 +1,11 @@
+/* Default Mantis palette. Components use semantic tokens from tokens.css. */
+[data-theme="mantis"] {
+  --color-page: #f5f4fc;
+  --color-accent: #6030c8;
+  --color-on-accent: #ffffff;
+  --color-message-out: #6030c8;
+  --color-message-out-text: #ffffff;
+  --color-brand-purple: #8d36ee;
+  --color-brand-cyan: #10cde5;
+  --brand-art-gradient: linear-gradient(135deg, var(--color-brand-purple), var(--color-brand-cyan));
+}

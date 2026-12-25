@@ -61,3 +61,6 @@ dist/
 release/
 *.zip
 !tools/files-sync-s3/php/public/downloads/telmi-s3-lambda-deploy.zip
+
+# Mantis Kids Chat ships its browser cryptography library and license locally.
+!tools/mantis-kids-chat/php/public/assets/vendor/
