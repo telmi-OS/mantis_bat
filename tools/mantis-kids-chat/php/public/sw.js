@@ -1,7 +1,7 @@
 'use strict';
 // Separate caches for Hades instances, which can share the same origin.
 const CACHE_PREFIX = 'mantis-kids-shell-' + encodeURIComponent(new URL(self.registration.scope).pathname) + '-v';
-const CACHE = CACHE_PREFIX + '5';
+const CACHE = CACHE_PREFIX + '6';
 const STATIC = [
   './chat.php', './manifest.webmanifest', './assets/js/preferences.js?v=5', './assets/js/app.js?v=5',
   './assets/css/tokens.css?v=5', './assets/css/app.css?v=5', './assets/themes/mantis.css?v=5', './assets/themes/ocean.css?v=5',

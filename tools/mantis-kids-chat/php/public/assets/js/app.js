@@ -88,7 +88,7 @@
   function lastMessage(peer) {return [...messages.values()].filter(m=>m.peer===peer&&m.kind!=='profile').sort((a,b)=>a.created_at-b.created_at).at(-1);}
   function renderContacts() {
     const query=$('contact-search').value.toLocaleLowerCase(lang);const host=$('contacts');host.replaceChildren();
-    const contacts=Object.values(vault.contacts).sort((a,b)=>(lastMessage(b.id)?.created_at||0)-(lastMessage(a.id)?.created_at||0)||contactName(a).localeCompare(contactName(b),lang));
+    const contacts=Object.values(vault.contacts).filter(c=>c.status!=='revoked').sort((a,b)=>(lastMessage(b.id)?.created_at||0)-(lastMessage(a.id)?.created_at||0)||contactName(a).localeCompare(contactName(b),lang));
     $('empty-contacts').hidden=contacts.length>0;
     for(const contact of contacts){const name=contactName(contact);if(query&&!name.toLocaleLowerCase(lang).includes(query))continue;const button=document.createElement('button');button.type='button';button.className='contact'+(selected===contact.id?' active':'');button.dataset.peer=contact.id;button.setAttribute('aria-label',name);const face=document.createElement('span');face.className='avatar';avatar(face,contact.profile,name);const info=document.createElement('span');info.className='contact-info';const title=document.createElement('span');title.className='contact-name';title.textContent=name;const preview=document.createElement('span');preview.className='contact-preview';const last=lastMessage(contact.id);preview.textContent=contact.status==='revoked'?t('revoked'):contact.status==='key_changed'?t('keyChanged'):last?(last.outgoing?t('you')+': ':'')+(last.kind==='voice'?t('voiceNote'):last.text):t('paired');info.append(title,preview);button.append(face,info);const count=[...messages.values()].filter(m=>m.peer===contact.id&&!m.outgoing&&!m.seen&&m.kind!=='profile').length;if(count){const badge=document.createElement('span');badge.className='unread';badge.textContent=count>99?'99+':String(count);button.append(badge);}button.addEventListener('click',()=>openConversation(contact.id));host.append(button);}
   }
@@ -106,7 +106,7 @@
     if(nearBottom)host.scrollTop=host.scrollHeight;
   }
   function renderConversation(){
-    const contact=vault.contacts[selected];$('chat-empty').hidden=Boolean(contact);$('conversation').hidden=!contact;if(!contact)return;
+    const candidate=vault.contacts[selected];const contact=candidate?.status==='revoked'?null:candidate;$('chat-empty').hidden=Boolean(contact);$('conversation').hidden=!contact;if(!contact)return;
     const name=contactName(contact);$('peer-name').textContent=name;avatar($('peer-avatar'),contact.profile,name);$('peer-status').textContent=t(contact.status==='revoked'?'revoked':contact.status==='key_changed'?'keyChanged':contact.verified?'verified':'paired');
     const blocked=contact.status!=='active';$('contact-warning').hidden=!blocked;$('contact-warning').textContent=blocked?t(contact.status==='key_changed'?'keyChangedHelp':'revokedHelp'):'';
     for(const id of ['message-input','send-button','record-button','emoji-button'])$(id).disabled=blocked;
@@ -132,7 +132,7 @@
   async function refreshContacts(epoch){
     const result=await api('me');if(epoch!==sessionEpoch||!unlocked)return;
     if(result.user.id!==vault.user.id)throw new Error('Wrong device identity');vault.user=result.user;
-    const present=new Set();for(const remote of result.contacts||[]){present.add(remote.id);if(!validKey(remote.box_public_key,32)||!validKey(remote.sign_public_key,32))continue;const saved=vault.contacts[remote.id];if(saved){if(saved.box_public_key!==remote.box_public_key||saved.sign_public_key!==remote.sign_public_key){saved.status='key_changed';continue;}saved.status=remote.status==='active'?'active':'revoked';if(saved.status==='revoked')delete saved.profile;}else{vault.contacts[remote.id]={id:remote.id,display_name:remote.display_name||t('friend'),box_public_key:remote.box_public_key,sign_public_key:remote.sign_public_key,status:remote.status==='active'?'active':'revoked',verified:false};}}
+    const present=new Set();for(const remote of result.contacts||[]){present.add(remote.id);if(!validKey(remote.box_public_key,32)||!validKey(remote.sign_public_key,32))continue;const saved=vault.contacts[remote.id];if(saved){if(saved.box_public_key!==remote.box_public_key||saved.sign_public_key!==remote.sign_public_key){if(!remote.approval_id||remote.approval_id===saved.approval_id){saved.status='key_changed';continue;}saved.box_public_key=remote.box_public_key;saved.sign_public_key=remote.sign_public_key;saved.verified=false;delete saved.profile;delete saved.profileSent;}saved.approval_id=remote.approval_id||null;saved.status=remote.status==='active'?'active':'revoked';if(saved.status==='revoked')delete saved.profile;}else{vault.contacts[remote.id]={id:remote.id,display_name:remote.display_name||t('friend'),box_public_key:remote.box_public_key,sign_public_key:remote.sign_public_key,status:remote.status==='active'?'active':'revoked',approval_id:remote.approval_id||null,verified:false};}}
     for(const saved of Object.values(vault.contacts)){if(!present.has(saved.id))saved.status='revoked';}
     await saveVault();render();
   }

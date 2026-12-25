@@ -28,12 +28,17 @@ CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY,sender TEXT,recipient TE
 CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY,peer_instance TEXT,payload TEXT,next_attempt INTEGER DEFAULT 0,attempts INTEGER DEFAULT 0,expires_at INTEGER);
 CREATE TABLE IF NOT EXISTS nonces(nonce TEXT PRIMARY KEY,expires INTEGER);
 CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY,n INTEGER,expires INTEGER);
+CREATE TABLE IF NOT EXISTS setup_attempts(child_id TEXT NOT NULL, attempt TEXT NOT NULL, PRIMARY KEY(child_id,attempt));
 CREATE TABLE IF NOT EXISTS peers(id TEXT PRIMARY KEY,data TEXT,expires INTEGER);
 SQL);
         $columns=$this->q('PRAGMA table_info(invitations)')->fetchAll();
         if(!in_array('accepted_peer',array_column($columns,'name'),true))$this->db->exec('ALTER TABLE invitations ADD COLUMN accepted_peer TEXT');
         $tokenColumns=$this->q('PRAGMA table_info(tokens)')->fetchAll();
         if(!in_array('retry_hash',array_column($tokenColumns,'name'),true))$this->db->exec('ALTER TABLE tokens ADD COLUMN retry_hash TEXT');
+        $childColumns=$this->q('PRAGMA table_info(children)')->fetchAll();
+        if(!in_array('setup_code',array_column($childColumns,'name'),true))$this->db->exec('ALTER TABLE children ADD COLUMN setup_code TEXT');
+        $contactColumns=$this->q('PRAGMA table_info(contacts)')->fetchAll();
+        if(!in_array('approval_id',array_column($contactColumns,'name'),true))$this->db->exec('ALTER TABLE contacts ADD COLUMN approval_id TEXT');
         @chmod($root.'/storage/chat.sqlite',0600);
     }
     public function installed():bool { return !empty($this->config['installed']); }
@@ -133,14 +138,13 @@ SQL);
     public function issueToken(string $kind,string $email='',string $child='',int $seconds=900):string {
         $token=self::random();$this->q('INSERT INTO tokens(hash,kind,email,child_id,expires) VALUES(?,?,?,?,?)',[hash('sha256',$token),$kind,$email,$child,time()+$seconds]);return $token;
     }
-    public function issueEnrollmentCode(int $parent,string $id):string {
-        $child=$this->owned($parent,$id);if(!empty($child['device_hash']))throw new RuntimeException('A device is already enrolled.');
-        return $this->transaction(function()use($id){
-            $child=$this->q('SELECT device_hash FROM children WHERE id=?',[$id])->fetch();
-            if(!$child||!empty($child['device_hash']))throw new RuntimeException('A device is already enrolled.');
-            $this->q('UPDATE tokens SET used=1 WHERE kind=? AND child_id=? AND used=0',['enroll',$id]);
-            $code=strtoupper(bin2hex(random_bytes(8)));
-            $this->q('INSERT INTO tokens(hash,kind,email,child_id,expires) VALUES(?,?,?,?,?)',[hash('sha256',$code),'enroll','',$id,time()+1800]);
+    public function setupCode(int $parent,string $id):string { return $this->codeForChild($parent,$id,false); }
+    public function regenerateSetupCode(int $parent,string $id):string { return $this->codeForChild($parent,$id,true); }
+    public function issueEnrollmentCode(int $parent,string $id):string { return $this->setupCode($parent,$id); }
+    private function codeForChild(int $parent,string $id,bool $rotate):string {
+        return $this->transaction(function()use($parent,$id,$rotate){
+            $child=$this->owned($parent,$id);$code=(string)($child['setup_code']??'');
+            if($code===''||$rotate){$code=strtoupper(bin2hex(random_bytes(8)));$this->q('UPDATE children SET setup_code=? WHERE id=?',[$code,$id]);$this->q('UPDATE tokens SET used=1 WHERE kind=? AND child_id=?',['enroll',$id]);}
             return implode('-',str_split($code,4));
         });
     }
@@ -177,6 +181,7 @@ SQL);
             $this->q('DELETE FROM contact_requests WHERE owner=? OR peer=?',[$id,$id]);
             $this->q('DELETE FROM invitations WHERE owner=? OR accepted_peer=?',[$id,$id]);
             $this->q('DELETE FROM tokens WHERE child_id=?',[$id]);
+            $this->q('DELETE FROM setup_attempts WHERE child_id=?',[$id]);
             $this->q('DELETE FROM children WHERE id=? AND parent_id=?',[$id,$parent]);
         });
     }
@@ -185,6 +190,24 @@ SQL);
         $supplied=(string)($p['token']??'');$normalized=strtoupper(str_replace(['-',' '],'',trim($supplied)));if(preg_match('/\A[0-9A-F]{16}\z/D',$normalized)){
             $secret=(string)($p['retry_secret']??'');if(!preg_match('/\A[a-f0-9]{64}\z/D',$secret))throw new RuntimeException('Invalid setup request.');
             return $this->transaction(function()use($p,$normalized,$secret){
+                $child=$this->q('SELECT * FROM children WHERE setup_code=?',[$normalized])->fetch();
+                if($child){
+                    $attempt=hash('sha256',$secret);$token=hash_hmac('sha256',"mantis-enrollment-v1\n".hash('sha256',$normalized)."\n".$child['id']."\n".$p['box_public_key']."\n".$p['sign_public_key'],hex2bin($secret));
+                    $seen=$this->q('SELECT 1 FROM setup_attempts WHERE child_id=? AND attempt=?',[$child['id'],$attempt])->fetch();
+                    if($seen){if(!hash_equals((string)$child['device_hash'],hash('sha256',$token)))throw new RuntimeException('This setup request is no longer valid.');}
+                    else {
+                        if(!empty($child['device_hash'])){
+                            $peers=$this->q('SELECT peer FROM contacts WHERE owner=? UNION SELECT owner AS peer FROM contacts WHERE peer=? UNION SELECT peer FROM contact_requests WHERE owner=? UNION SELECT owner AS peer FROM contact_requests WHERE peer=?',[$child['id'],$child['id'],$child['id'],$child['id']])->fetchAll(PDO::FETCH_COLUMN);
+                            foreach($this->q('SELECT id,payload FROM events')->fetchAll() as $event){$payload=json_decode($event['payload'],true);$contains=function($v)use(&$contains,$child):bool{if(is_array($v)){foreach($v as $item)if($contains($item))return true;return false;}return is_string($v)&&$v===$child['id'];};if($contains($payload))$this->q('DELETE FROM events WHERE id=?',[$event['id']]);}
+                            foreach(array_unique($peers) as $peer){$this->revokeLocal($child['id'],$peer);if(explode('-',$peer)[0]===$this->config['instance_id'])$this->revokeLocal($peer,$child['id']);else $this->queueEvent(explode('-',$peer)[0],['type'=>'revoke','owner'=>$peer,'peer'=>$child['id']]);}
+                            $this->q('DELETE FROM invitations WHERE owner=? OR accepted_peer=?',[$child['id'],$child['id']]);
+                            $this->q('UPDATE contact_requests SET status=? WHERE owner=? OR peer=?',['cancelled',$child['id'],$child['id']]);
+                        }
+                        $this->q('INSERT INTO setup_attempts(child_id,attempt) VALUES(?,?)',[$child['id'],$attempt]);
+                        $this->q('UPDATE children SET box_public_key=?,sign_public_key=?,device_hash=? WHERE id=?',[$p['box_public_key'],$p['sign_public_key'],hash('sha256',$token),$child['id']]);
+                    }
+                    return ['device_token'=>$token,'user'=>['id'=>$child['id'],'display_name'=>$child['display_name']],'instance_id'=>$this->config['instance_id']];
+                }
                 $t=$this->q('SELECT * FROM tokens WHERE hash=? AND kind=? AND expires>?',[hash('sha256',$normalized),'enroll',time()])->fetch();
                 if(!$t)throw new RuntimeException('Setup code expired or already used.');
                 $child=$this->q('SELECT * FROM children WHERE id=?',[$t['child_id']])->fetch();if(!$child)throw new RuntimeException('Setup code expired or already used.');
@@ -202,13 +225,14 @@ SQL);
         return $this->transaction(function()use($p){$t=$this->q('SELECT * FROM tokens WHERE hash=? AND kind=? AND used=0 AND expires>?',[hash('sha256',(string)($p['token']??'')),'enroll',time()])->fetch();if(!$t)throw new RuntimeException('Enrollment link expired or already used.');$child=$this->q('SELECT * FROM children WHERE id=?',[$t['child_id']])->fetch();if(!$child||!empty($child['device_hash']))throw new RuntimeException('A device is already enrolled. Replacing devices is not supported in v1.');$token=self::random();$this->q('UPDATE children SET box_public_key=?,sign_public_key=?,device_hash=? WHERE id=?',[$p['box_public_key'],$p['sign_public_key'],hash('sha256',$token),$child['id']]);$this->q('UPDATE tokens SET used=1 WHERE hash=?',[$t['hash']]);return ['device_token'=>$token,'user'=>['id'=>$child['id'],'display_name'=>$child['display_name']],'instance_id'=>$this->config['instance_id']];});
     }
     public function device(string $token):array { $r=$this->q('SELECT * FROM children WHERE device_hash=?',[hash('sha256',$token)])->fetch();if(!$r||$token==='')throw new RuntimeException('Device authorization required.');return $r; }
-    public function me(array $user):array { return ['user'=>['id'=>$user['id'],'display_name'=>$user['display_name']],'instance_id'=>$this->config['instance_id'],'contacts'=>$this->q('SELECT peer AS id,display_name,box_public_key,sign_public_key,status FROM contacts WHERE owner=?',[$user['id']])->fetchAll()]; }
+    public function me(array $user):array { return ['user'=>['id'=>$user['id'],'display_name'=>$user['display_name']],'instance_id'=>$this->config['instance_id'],'contacts'=>$this->q('SELECT peer AS id,display_name,box_public_key,sign_public_key,status,approval_id FROM contacts WHERE owner=?',[$user['id']])->fetchAll()]; }
     public function contact(string $owner,string $peer):array { $r=$this->q('SELECT * FROM contacts WHERE owner=? AND peer=? AND status=?',[$owner,$peer,'active'])->fetch();if(!$r)throw new RuntimeException('Contact is not paired or was revoked.');return $r; }
     private function profile(array $child):array { return ['id'=>$child['id'],'display_name'=>$child['display_name'],'box_public_key'=>$child['box_public_key'],'sign_public_key'=>$child['sign_public_key']]; }
     public function pair(string $owner,array $peer):void { self::id((string)$peer['id']);self::key((string)$peer['box_public_key'],32);self::key((string)$peer['sign_public_key'],32);
         $name=$peer['display_name']??'';if(!is_string($name)||trim($name)===''||mb_strlen($name)>40)throw new RuntimeException('Invalid contact display name.');
-        $old=$this->q('SELECT * FROM contacts WHERE owner=? AND peer=?',[$owner,$peer['id']])->fetch();if($old&&($old['box_public_key']!==$peer['box_public_key']||$old['sign_public_key']!==$peer['sign_public_key']))throw new RuntimeException('Contact identity changed; refusing silent key replacement.');
-        $this->q('INSERT INTO contacts VALUES(?,?,?,?,?,?) ON CONFLICT(owner,peer) DO UPDATE SET status=excluded.status,display_name=excluded.display_name',[$owner,$peer['id'],$peer['display_name'],$peer['box_public_key'],$peer['sign_public_key'],'active']);
+        if(explode('-', $peer['id'])[0]!==$this->config['instance_id'])foreach($this->q('SELECT payload FROM events WHERE peer_instance=?',[explode('-', $peer['id'])[0]])->fetchAll(PDO::FETCH_COLUMN) as $raw){$event=json_decode($raw,true);if(($event['type']??'')==='revoke'&&($event['owner']??'')===$peer['id']&&($event['peer']??'')===$owner)throw new RuntimeException('Previous device revocation is still being delivered. Please try again later.');}
+        $old=$this->q('SELECT * FROM contacts WHERE owner=? AND peer=?',[$owner,$peer['id']])->fetch();if($old&&($old['box_public_key']!==$peer['box_public_key']||$old['sign_public_key']!==$peer['sign_public_key'])){if($old['status']!=='revoked')throw new RuntimeException('Contact identity changed; refusing silent key replacement.');$this->q('UPDATE contacts SET box_public_key=?,sign_public_key=?,approval_id=? WHERE owner=? AND peer=?',[$peer['box_public_key'],$peer['sign_public_key'],self::random(),$owner,$peer['id']]);}
+        $this->q('INSERT INTO contacts(owner,peer,display_name,box_public_key,sign_public_key,status) VALUES(?,?,?,?,?,?) ON CONFLICT(owner,peer) DO UPDATE SET status=excluded.status,display_name=excluded.display_name',[$owner,$peer['id'],$peer['display_name'],$peer['box_public_key'],$peer['sign_public_key'],'active']);
     }
     public function pairChildren(int $parent,string $owner,string $peer):void {
         if($owner===$peer)throw new RuntimeException('Choose another child.');
