@@ -12,19 +12,20 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#6030c8">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Mantis Kids Chat">
   <title>Mantis Kids Chat</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/css/tokens.css">
-  <link rel="stylesheet" href="assets/themes/mantis.css">
-  <link rel="stylesheet" href="assets/themes/ocean.css">
-  <link rel="stylesheet" href="assets/css/app.css">
-  <script src="assets/js/preferences.js"></script>
-  <script src="assets/vendor/sodium.js" defer></script>
-  <script src="assets/vendor/qrcode.js" defer></script>
-  <script src="assets/js/app.js" defer></script>
+  <link rel="stylesheet" href="assets/css/tokens.css?v=5">
+  <link rel="stylesheet" href="assets/themes/mantis.css?v=5">
+  <link rel="stylesheet" href="assets/themes/ocean.css?v=5">
+  <link rel="stylesheet" href="assets/css/app.css?v=5">
+  <script src="assets/js/preferences.js?v=5"></script>
+  <script src="assets/vendor/sodium.js?v=5" defer></script>
+  <script src="assets/vendor/qrcode.js?v=5" defer></script>
+  <script src="assets/js/app.js?v=5" defer></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -63,6 +64,15 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
         <div class="trust-row"><span aria-hidden="true">♡</span><span data-i18n="trust">Parent-approved friends · Chats stay on your device</span></div>
       </div>
     </main>
+    <section class="welcome-intro" aria-labelledby="intro-heading">
+      <div class="intro-heading"><span class="eyebrow" data-i18n="introEyebrow">SMALL CHATS, THOUGHTFUL DETAILS</span><h2 id="intro-heading" data-i18n="introTitle">Made for their world.</h2><p data-i18n="introLead">A little more peace of mind, with plenty of room to be themselves.</p></div>
+      <div class="intro-features">
+        <article><span aria-hidden="true">♡</span><h3 data-i18n="introFriendsTitle">Friends, with a grown-up’s OK</h3><p data-i18n="introFriends">Parents approve contacts and can remove them whenever needed.</p></article>
+        <article><span aria-hidden="true">✧</span><h3 data-i18n="introPrivateTitle">Conversations between friends</h3><p data-i18n="introPrivate">Messages are encrypted on the device before they travel. Chat history stays on the child’s device.</p></article>
+        <article><span aria-hidden="true">☺</span><h3 data-i18n="introProfileTitle">A little bit of them</h3><p data-i18n="introProfile">A name and picture make it feel like theirs. They are shared with approved contacts.</p></article>
+      </div>
+      <div class="intro-parent"><div><span class="eyebrow" data-i18n="introParentEyebrow">GROWN-UPS, THIS PART IS FOR YOU</span><h2 data-i18n="introParentTitle">Let’s make room for a little hello.</h2><p data-i18n="introParent">Sign in with your email, create a child’s profile, and get their device ready together.</p></div><a class="button primary" href="parent.php" data-i18n="parentStart">Parents: get started</a></div>
+    </section>
     <footer class="welcome-footer"><span>teleport AI Solutions Ltd</span><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer">Powered by telmi OS</a><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer" data-i18n="legal">Legal & privacy</a></footer>
   </section>
 
