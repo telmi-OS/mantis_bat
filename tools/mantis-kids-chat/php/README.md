@@ -14,7 +14,7 @@ On a development machine, the PHP built-in server can serve `public/` on loopbac
 
 ## Use
 
-Parents open the home page, request an email login link, and explicitly confirm sign-in. They can create child profiles, issue device-enrollment links, invite contacts through parents' email addresses, approve invitations and revoke contacts. Invitation approval requires access to the invited parent's email. Each child initially has one device. Parents do not receive access to chat history.
+Parents open the home page, request an email login link, and explicitly confirm sign-in. They can create child profiles, issue device-enrollment links, connect their own enrolled children directly, invite other contacts through parents' email addresses, approve invitations and revoke contacts. Invitation approval requires access to the invited parent's email. Each child initially has one device. Parents do not receive access to chat history.
 
 Children use `chat.php`, enroll from a parent-generated link, and choose a local unlock passphrase. Keep that passphrase and device storage: email recovery cannot restore private keys or local history. Use the browser's Add to Home Screen / Install function to install the PWA. An active app polls every ten seconds and catches up on resume; background delivery without push is not guaranteed.
 

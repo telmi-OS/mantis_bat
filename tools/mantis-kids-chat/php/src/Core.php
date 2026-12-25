@@ -162,6 +162,12 @@ SQL);
         $old=$this->q('SELECT * FROM contacts WHERE owner=? AND peer=?',[$owner,$peer['id']])->fetch();if($old&&($old['box_public_key']!==$peer['box_public_key']||$old['sign_public_key']!==$peer['sign_public_key']))throw new RuntimeException('Contact identity changed; refusing silent key replacement.');
         $this->q('INSERT INTO contacts VALUES(?,?,?,?,?,?) ON CONFLICT(owner,peer) DO UPDATE SET status=excluded.status,display_name=excluded.display_name',[$owner,$peer['id'],$peer['display_name'],$peer['box_public_key'],$peer['sign_public_key'],'active']);
     }
+    public function pairChildren(int $parent,string $owner,string $peer):void {
+        if($owner===$peer)throw new RuntimeException('Choose another child.');
+        $a=$this->owned($parent,$owner);$b=$this->owned($parent,$peer);
+        if(empty($a['device_hash'])||empty($b['device_hash']))throw new RuntimeException('Set up both children’s devices first.');
+        $this->transaction(function()use($a,$b){$this->pair($a['id'],$this->profile($b));$this->pair($b['id'],$this->profile($a));});
+    }
     public function invite(int $parent,string $child,string $email):string {
         $c=$this->owned($parent,$child);if(empty($c['device_hash']))throw new RuntimeException('Enroll this child’s device first.');$email=self::email($email);$this->limit('invites:'.$parent,15,86400);$id=bin2hex(random_bytes(16));$token=self::random();$expires=time()+604800;
         $this->q('INSERT INTO invitations(id,owner,email,token_hash,expires,used) VALUES(?,?,?,?,?,0)',[$id,$child,$email,hash('sha256',$token),$expires]);
