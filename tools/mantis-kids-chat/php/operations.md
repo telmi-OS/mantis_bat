@@ -20,7 +20,7 @@ Hades terminates TLS before dispatching PHP. The app recognizes the Hades runtim
 1. Deploy and open `install.php` over HTTPS in a controlled setup session. Complete setup before making a new instance available to users.
 2. Set the canonical app URL and administrator credentials. Choose network mode (default) or standalone mode and provide the requested connection details.
 3. Network mode automatically registers the instance and obtains its own private credential. The registry checks control of the endpoint, but registration is not proof of unmodified application code. Standalone instances do not federate.
-4. Save the private operational URLs shown by setup and schedule cron once per minute.
+4. Save the private operational URLs shown by setup and schedule cron once per minute. Afterwards the Hades entrypoint opens chat; open `install.php?admin=1` for the administrator page.
 5. Test parent email, create a child, enroll a device, then test a parent-approved contact locally and across two instances.
 
 Do not enable development mode on a public host. Loopback HTTP and local test mail capture are for isolated local testing only. Production must use HTTPS and actual email delivery. Keep operational URL secrets out of analytics, proxy access logs and support screenshots.
@@ -37,7 +37,7 @@ This first transport profile carries base64 ciphertext in bounded JSON, includin
 
 Do not back up message queues or SQLite runtime files indiscriminately: snapshots can preserve already acknowledged payloads. Parent records, pairings and operational identity require a separately defined backup policy with explicit retention. Never advertise forensic secure deletion based only on SQL DELETE; host snapshots, filesystem behavior and database journals matter.
 
-Children's history and private device keys live only in their local encrypted vault. Losing browser storage or the unlock passphrase loses that history. Parent email recovery grants parent controls; it cannot decrypt or recover a child's history. Re-enrollment/key replacement needs an explicit workflow and contact reapproval; do not silently reuse a child identity with different keys.
+Children's history and private device keys live in their local encrypted vault. The app remembers the unlock key on that device so it can open without asking again. Losing browser storage loses that history. Parent email recovery grants parent controls; it cannot decrypt or recover a child's history. Re-enrollment/key replacement needs an explicit workflow and contact reapproval; do not silently reuse a child identity with different keys.
 
 ## Before production
 
@@ -45,4 +45,4 @@ Run the included PHP tests, check the release archive, and test the actual deplo
 
 The application implements an initial delivery and identity model, not an independently audited messenger. Obtain an independent security review before a production rollout, particularly for the device/key lifecycle, invitation flows and federation. Keep operational and legal review grounded in the actual deployment and age group. Legal navigation points to the company site; deployment-specific notices must reflect the operator's data handling.
 
-Current enrollment uses a single-use link. QR presentation and replacing a child's enrolled device are not implemented. If device storage, the unlock passphrase, or the enrollment response is lost, the current recovery path is a new child profile and fresh parent-approved pairings; old history cannot be recovered. The seven-day expiry is shown while the sender retains local history and reconnects before the corresponding short-lived delivery receipt is removed.
+A parent issues a short-lived, single-use setup code for each child. Install the home-screen app first and enter the code there. Replacing an enrolled device is not implemented. If device storage or the enrollment response is lost, the current recovery path is a new child profile and fresh parent-approved pairings; old history cannot be recovered. The seven-day expiry is shown while the sender retains local history and reconnects before the corresponding short-lived delivery receipt is removed.

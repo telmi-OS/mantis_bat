@@ -23,6 +23,7 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
   <link rel="stylesheet" href="assets/css/app.css">
   <script src="assets/js/preferences.js"></script>
   <script src="assets/vendor/sodium.js" defer></script>
+  <script src="assets/vendor/qrcode.js" defer></script>
   <script src="assets/js/app.js" defer></script>
 </head>
 <body>
@@ -43,17 +44,22 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
           <button type="submit" class="primary wide" data-i18n="unlock">Unlock my chats</button>
           <p class="field-help" data-i18n="forgotWarning">Forgot it? Your parent can reconnect the account, but cannot recover the chats or keys on this device.</p>
         </form>
+        <div id="install-guide" class="notice" hidden><strong data-i18n="installTitle">Make Mantis your app</strong><p data-i18n="installFirst">Install Mantis before connecting your device, then open it from your home screen.</p><button id="welcome-install" type="button" class="secondary" hidden data-i18n="install">Install app</button><p data-i18n="installHelp">On iPhone: Share → Add to Home Screen.</p></div>
+        <details class="notice"><summary data-i18n="shareChat">Open Mantis on another device</summary><p data-i18n="scanChat">Scan to open this chat on another device.</p><div id="chat-qr" aria-label="QR code"></div></details>
         <form id="enroll-form" hidden>
           <p class="notice" data-i18n="enrollIntro">Your parent has invited you. Let's make this device your chat home.</p>
+          <label for="setup-code" data-i18n="setupCode">Parent approval code</label>
+          <input id="setup-code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="19" required>
           <label for="new-pass" data-i18n="newPassLabel">Choose a device passphrase</label>
           <input id="new-pass" type="password" autocomplete="new-password" required minlength="10" maxlength="200">
           <label for="confirm-pass" data-i18n="confirmPass">One more time</label>
           <input id="confirm-pass" type="password" autocomplete="new-password" required minlength="10" maxlength="200">
           <p class="field-help" data-i18n="passHelp">Use at least 10 characters. Ask your parent to help you keep it safe. It protects chats stored on this device.</p>
           <button type="submit" class="primary wide" data-i18n="start">Make myself at home</button>
+          <a class="quiet-link" href="parent.php" data-i18n="parentStart">Parents: get started</a>
         </form>
         <div id="no-enrollment" hidden><p class="notice" data-i18n="askParent">First time here? Ask your parent to create your profile and open your personal device link.</p><a class="button primary wide" href="parent.php" data-i18n="parentStart">Parents: get started</a></div>
-        <div id="startup-error" class="notice danger" role="alert" hidden></div>
+        <div id="startup-error" class="notice danger" role="alert" hidden></div><button id="setup-retry" type="button" class="secondary wide" hidden>Retry / Erneut versuchen</button>
         <div class="trust-row"><span aria-hidden="true">♡</span><span data-i18n="trust">Parent-approved friends · Chats stay on your device</span></div>
       </div>
     </main>
@@ -68,7 +74,7 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
       <div id="connection-status" class="connection" role="status" aria-live="polite"></div>
       <div id="contacts" class="contacts" aria-label="Conversations"></div>
       <div id="empty-contacts" class="empty-contacts" hidden><span class="empty-icon" aria-hidden="true">♡</span><p data-i18n="noFriends">Your friends will appear here after your parents pair you.</p><a href="parent.php" data-i18n="askParentLink">Ask your parent</a></div>
-      <footer class="sidebar-footer"><div class="my-profile"><span id="my-avatar" class="avatar small"></span><div><strong id="my-name"></strong><span data-i18n="yourSpace">Your own little space</span></div><button id="lock-button" type="button" class="icon-button" data-title="lock" aria-label="Lock">◈</button></div><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer">Powered by telmi OS</a></footer>
+      <footer class="sidebar-footer"><div class="my-profile"><span id="my-avatar" class="avatar small"></span><div><strong id="my-name"></strong><span data-i18n="yourSpace">Your own little space</span></div></div><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer">Powered by telmi OS</a></footer>
     </aside>
     <main class="chat-main">
       <section id="chat-empty" class="chat-empty"><div class="empty-art"><img src="assets/icons/mascot.png" width="480" height="320" alt="Mantis"></div><span class="eyebrow" data-i18n="helloAgain">A HELLO GOES A LONG WAY</span><h2 data-i18n="pickFriend">Pick a friend. Make their day.</h2><p data-i18n="pickFriendHelp">Your conversations live here, just on this device.</p><button id="show-chats" class="primary mobile-only" type="button" data-i18n="chats">Your chats</button></section>

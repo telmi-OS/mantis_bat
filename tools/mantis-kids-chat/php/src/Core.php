@@ -3,8 +3,10 @@ declare(strict_types=1);
 namespace MantisKids;
 use PDO;
 use RuntimeException;
+require_once __DIR__.'/ContactRequests.php';
 
 final class Core {
+    use ContactRequests;
     public PDO $db;
     public array $config;
     public string $root;
@@ -20,6 +22,7 @@ CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY,kind TEXT,email TEXT,chi
 CREATE TABLE IF NOT EXISTS children(id TEXT PRIMARY KEY,parent_id INTEGER NOT NULL REFERENCES parents(id),display_name TEXT,box_public_key TEXT,sign_public_key TEXT,device_hash TEXT UNIQUE);
 CREATE TABLE IF NOT EXISTS contacts(owner TEXT,peer TEXT,display_name TEXT,box_public_key TEXT,sign_public_key TEXT,status TEXT DEFAULT 'active',PRIMARY KEY(owner,peer));
 CREATE TABLE IF NOT EXISTS invitations(id TEXT PRIMARY KEY,owner TEXT,email TEXT,token_hash TEXT,expires INTEGER,used INTEGER DEFAULT 0,accepted_peer TEXT);
+CREATE TABLE IF NOT EXISTS contact_requests(id TEXT NOT NULL,direction TEXT NOT NULL,owner TEXT NOT NULL,peer TEXT NOT NULL,profile TEXT NOT NULL,status TEXT NOT NULL,expires INTEGER NOT NULL,PRIMARY KEY(id,direction));
 CREATE TABLE IF NOT EXISTS envelopes(id TEXT PRIMARY KEY,sender TEXT,recipient TEXT,ciphertext TEXT,signature TEXT,kind TEXT,expires_at INTEGER,state TEXT,next_attempt INTEGER DEFAULT 0,attempts INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS receipts(id TEXT PRIMARY KEY,sender TEXT,recipient TEXT,status TEXT,expires_at INTEGER);
 CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY,peer_instance TEXT,payload TEXT,next_attempt INTEGER DEFAULT 0,attempts INTEGER DEFAULT 0,expires_at INTEGER);
@@ -29,6 +32,8 @@ CREATE TABLE IF NOT EXISTS peers(id TEXT PRIMARY KEY,data TEXT,expires INTEGER);
 SQL);
         $columns=$this->q('PRAGMA table_info(invitations)')->fetchAll();
         if(!in_array('accepted_peer',array_column($columns,'name'),true))$this->db->exec('ALTER TABLE invitations ADD COLUMN accepted_peer TEXT');
+        $tokenColumns=$this->q('PRAGMA table_info(tokens)')->fetchAll();
+        if(!in_array('retry_hash',array_column($tokenColumns,'name'),true))$this->db->exec('ALTER TABLE tokens ADD COLUMN retry_hash TEXT');
         @chmod($root.'/storage/chat.sqlite',0600);
     }
     public function installed():bool { return !empty($this->config['installed']); }
@@ -128,6 +133,17 @@ SQL);
     public function issueToken(string $kind,string $email='',string $child='',int $seconds=900):string {
         $token=self::random();$this->q('INSERT INTO tokens(hash,kind,email,child_id,expires) VALUES(?,?,?,?,?)',[hash('sha256',$token),$kind,$email,$child,time()+$seconds]);return $token;
     }
+    public function issueEnrollmentCode(int $parent,string $id):string {
+        $child=$this->owned($parent,$id);if(!empty($child['device_hash']))throw new RuntimeException('A device is already enrolled.');
+        return $this->transaction(function()use($id){
+            $child=$this->q('SELECT device_hash FROM children WHERE id=?',[$id])->fetch();
+            if(!$child||!empty($child['device_hash']))throw new RuntimeException('A device is already enrolled.');
+            $this->q('UPDATE tokens SET used=1 WHERE kind=? AND child_id=? AND used=0',['enroll',$id]);
+            $code=strtoupper(bin2hex(random_bytes(8)));
+            $this->q('INSERT INTO tokens(hash,kind,email,child_id,expires) VALUES(?,?,?,?,?)',[hash('sha256',$code),'enroll','',$id,time()+1800]);
+            return implode('-',str_split($code,4));
+        });
+    }
     public function consumeToken(string $token,string $kind):array {
         return $this->transaction(function()use($token,$kind){$r=$this->q('SELECT * FROM tokens WHERE hash=? AND kind=? AND used=0 AND expires>?',[hash('sha256',$token),$kind,time()])->fetch();if(!$r)throw new RuntimeException('Link expired or already used.');$this->q('UPDATE tokens SET used=1 WHERE hash=?',[$r['hash']]);return $r;});
     }
@@ -151,6 +167,23 @@ SQL);
     public function owned(int $parent,string $id):array { $r=$this->q('SELECT * FROM children WHERE id=? AND parent_id=?',[$id,$parent])->fetch();if(!$r)throw new RuntimeException('Child profile not found.');return $r; }
     public function enroll(array $p):array {
         self::key((string)($p['box_public_key']??''),32);self::key((string)($p['sign_public_key']??''),32);
+        $supplied=(string)($p['token']??'');$normalized=strtoupper(str_replace(['-',' '],'',trim($supplied)));if(preg_match('/\A[0-9A-F]{16}\z/D',$normalized)){
+            $secret=(string)($p['retry_secret']??'');if(!preg_match('/\A[a-f0-9]{64}\z/D',$secret))throw new RuntimeException('Invalid setup request.');
+            return $this->transaction(function()use($p,$normalized,$secret){
+                $t=$this->q('SELECT * FROM tokens WHERE hash=? AND kind=? AND expires>?',[hash('sha256',$normalized),'enroll',time()])->fetch();
+                if(!$t)throw new RuntimeException('Setup code expired or already used.');
+                $child=$this->q('SELECT * FROM children WHERE id=?',[$t['child_id']])->fetch();if(!$child)throw new RuntimeException('Setup code expired or already used.');
+                $token=hash_hmac('sha256',"mantis-enrollment-v1\n".$t['hash']."\n".$child['id']."\n".$p['box_public_key']."\n".$p['sign_public_key'],hex2bin($secret));
+                if((int)$t['used']){
+                    if(empty($t['retry_hash'])||!hash_equals($t['retry_hash'],hash('sha256',$secret))||!hash_equals((string)$child['device_hash'],hash('sha256',$token))||$child['box_public_key']!==$p['box_public_key']||$child['sign_public_key']!==$p['sign_public_key'])throw new RuntimeException('Setup code expired or already used.');
+                }else{
+                    if(!empty($child['device_hash']))throw new RuntimeException('A device is already enrolled.');
+                    $this->q('UPDATE children SET box_public_key=?,sign_public_key=?,device_hash=? WHERE id=?',[$p['box_public_key'],$p['sign_public_key'],hash('sha256',$token),$child['id']]);
+                    $this->q('UPDATE tokens SET used=1,retry_hash=? WHERE hash=?',[hash('sha256',$secret),$t['hash']]);
+                }
+                return ['device_token'=>$token,'user'=>['id'=>$child['id'],'display_name'=>$child['display_name']],'instance_id'=>$this->config['instance_id']];
+            });
+        }
         return $this->transaction(function()use($p){$t=$this->q('SELECT * FROM tokens WHERE hash=? AND kind=? AND used=0 AND expires>?',[hash('sha256',(string)($p['token']??'')),'enroll',time()])->fetch();if(!$t)throw new RuntimeException('Enrollment link expired or already used.');$child=$this->q('SELECT * FROM children WHERE id=?',[$t['child_id']])->fetch();if(!$child||!empty($child['device_hash']))throw new RuntimeException('A device is already enrolled. Replacing devices is not supported in v1.');$token=self::random();$this->q('UPDATE children SET box_public_key=?,sign_public_key=?,device_hash=? WHERE id=?',[$p['box_public_key'],$p['sign_public_key'],hash('sha256',$token),$child['id']]);$this->q('UPDATE tokens SET used=1 WHERE hash=?',[$t['hash']]);return ['device_token'=>$token,'user'=>['id'=>$child['id'],'display_name'=>$child['display_name']],'instance_id'=>$this->config['instance_id']];});
     }
     public function device(string $token):array { $r=$this->q('SELECT * FROM children WHERE device_hash=?',[hash('sha256',$token)])->fetch();if(!$r||$token==='')throw new RuntimeException('Device authorization required.');return $r; }
@@ -186,7 +219,7 @@ SQL);
     public function revoke(int $parent,string $child,string $peer):void {
         $this->owned($parent,$child);$this->contact($child,$peer);$this->transaction(function()use($child,$peer){$this->revokeLocal($child,$peer);$inst=explode('-',$peer)[0];if($inst===$this->config['instance_id'])$this->revokeLocal($peer,$child);else $this->queueEvent($inst,['type'=>'revoke','owner'=>$peer,'peer'=>$child]);});
     }
-    private function revokeLocal(string $owner,string $peer):void { $this->q('UPDATE contacts SET status=? WHERE owner=? AND peer=?',['revoked',$owner,$peer]);$rows=$this->q('SELECT * FROM envelopes WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',[$owner,$peer,$peer,$owner])->fetchAll();foreach($rows as $m)$this->receipt($m,'revoked');$this->q('DELETE FROM envelopes WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',[$owner,$peer,$peer,$owner]); }
+    private function revokeLocal(string $owner,string $peer):void { $this->q('UPDATE contacts SET status=? WHERE owner=? AND peer=?',['revoked',$owner,$peer]);$this->q('UPDATE contact_requests SET status=? WHERE owner=? AND peer=? AND status IN (?,?)',['cancelled',$owner,$peer,'pending','approved']);$rows=$this->q('SELECT * FROM envelopes WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',[$owner,$peer,$peer,$owner])->fetchAll();foreach($rows as $m)$this->receipt($m,'revoked');$this->q('DELETE FROM envelopes WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',[$owner,$peer,$peer,$owner]); }
     private function queueEvent(string $instance,array $data):void { $this->q('INSERT INTO events VALUES(?,?,?,0,0,?)',[bin2hex(random_bytes(16)),$instance,json_encode($data,JSON_THROW_ON_ERROR),time()+604800]); }
     private function receipt(array $m,string $status):void { $sender=$m['sender']??$m['from'];$recipient=$m['recipient']??$m['to'];$this->q('INSERT INTO receipts VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status',[$m['id'],$sender,$recipient,$status,time()+604800]); }
     public function send(array $user,array $p):array { $to=self::id((string)($p['to']??''));$this->contact($user['id'],$to);$this->limit('send:'.$user['id'],120,60);$m=$this->message($p,$user['id'],$user['sign_public_key']);
@@ -219,6 +252,7 @@ SQL);
     }
     public function receive(string $instance,array $p):array {
         $type=$p['type']??'';
+        if(in_array($type,['contact_request','contact_approved','contact_declined'],true))return $this->receiveContactRequest($instance,$p);
         if($type==='pair_accept'){
             $c=$p['child']??[];if(explode('-',(string)($c['id']??''))[0]!==$instance)throw new RuntimeException('Child does not belong to authenticated instance.');
             return $this->transaction(function()use($p,$c){$i=$this->q('SELECT * FROM invitations WHERE id=? AND expires>?',[$p['invite']??'',time()])->fetch();if(!$i||!hash_equals($i['token_hash'],hash('sha256',(string)($p['token']??'')))||$i['email']!==($p['email']??''))throw new RuntimeException('Invalid invitation.');
@@ -252,6 +286,6 @@ SQL);
         return ['sent'=>$sent,'failed'=>$failed];
     }
     public function cleanup():void {
-        $this->transaction(function(){$expired=$this->q('SELECT * FROM envelopes WHERE expires_at<=?',[time()])->fetchAll();foreach($expired as $m){$this->receipt($m,'expired');$inst=explode('-',$m['sender'])[0];if($inst!==$this->config['instance_id'])$this->queueEvent($inst,['type'=>'receipt','id'=>$m['id'],'sender'=>$m['sender'],'recipient'=>$m['recipient'],'status'=>'expired']);}$this->q('DELETE FROM envelopes WHERE expires_at<=?',[time()]);foreach(['receipts'=>'expires_at','events'=>'expires_at','tokens'=>'expires','invitations'=>'expires','nonces'=>'expires','limits'=>'expires','peers'=>'expires'] as $table=>$field)$this->q("DELETE FROM $table WHERE $field<=?",[time()]);});
+        $this->transaction(function(){$expired=$this->q('SELECT * FROM envelopes WHERE expires_at<=?',[time()])->fetchAll();foreach($expired as $m){$this->receipt($m,'expired');$inst=explode('-',$m['sender'])[0];if($inst!==$this->config['instance_id'])$this->queueEvent($inst,['type'=>'receipt','id'=>$m['id'],'sender'=>$m['sender'],'recipient'=>$m['recipient'],'status'=>'expired']);}$this->q('DELETE FROM envelopes WHERE expires_at<=?',[time()]);foreach(['receipts'=>'expires_at','events'=>'expires_at','tokens'=>'expires','invitations'=>'expires','contact_requests'=>'expires','nonces'=>'expires','limits'=>'expires','peers'=>'expires'] as $table=>$field)$this->q("DELETE FROM $table WHERE $field<=?",[time()]);});
     }
 }

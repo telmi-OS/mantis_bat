@@ -9,17 +9,16 @@ The Teleport AI phonebook is a separate private Hades application. It contains i
 ## Parent and child setup
 
 1. Verify parent email through the registry's mail service (or the standalone core's SMTP server).
-2. Create a child profile and issue an expiring single-use device-enrollment link.
-3. Enroll the child's device and establish its local key material.
-4. Invite a contact using their parent's email. Invitation carries the sending instance reference so the receiver can choose their home instance without a global email lookup.
-5. Recipient parent verifies access, selects a child, and explicitly approves. Both parents' approval is required before activating the pairing.
-6. Exchange authenticated public identity information and encrypted contact profile information. Private decryption keys remain on devices. The exact established encryption protocol and identity-verification UX must be selected before implementation.
+2. Create a child profile and issue an expiring single-use setup code.
+3. Install the app on the child's device, enter the code and set a passphrase. The device retains its local unlock key for future visits.
+4. A parent requests a connection using the local child list or a child ID from another core. The other parent approves it; a parent can connect their own children directly.
+5. The cores exchange public identity information over the existing authenticated federation channel. Private decryption keys remain on devices.
 
 Email verification proves mailbox access; it does not independently prove guardianship. Avoid presenting it as age or guardian identity verification.
 
 Parent control links contain short-lived single-use tokens in a URL parameter. A GET must not approve a pairing, revoke a contact, or consume a token automatically: mail scanners may follow links. Exchange the token after explicit confirmation for a secure parent session, then redirect to a clean URL. Store token hashes, redact tokens from application logs, use `Referrer-Policy: no-referrer`, and apply CSRF protection to subsequent changes. Parent control pages show contacts and revocation controls, never chat history.
 
-Revocation disables future messaging and pending delivery for that pairing on both cores. Already delivered local history cannot be remotely recalled. Profile names/photos are available only after pairing; no public avatar URLs or searchable child directory.
+Revocation disables future messaging and pending delivery for that pairing on both cores. Already delivered local history cannot be remotely recalled. Authenticated parents can see the names and IDs of children registered on their core. Photos are shared after pairing; there are no public avatar URLs or global child directory.
 
 ## Message delivery
 

@@ -19,13 +19,13 @@ The browser uses the bundled official libsodium implementation for sealed-box en
 
 This initial profile is not a Signal implementation and does not provide a ratchet or claim forward secrecy for stored messages after recipient-key compromise. A contact verification fingerprint helps parents/contacts compare identities outside the app; trust in initial key distribution remains part of the system model.
 
-Local records and credentials use AES-GCM with fresh random IVs and a key derived from the device unlock passphrase using PBKDF2. The browser vault is protected at rest while locked, not against scripts executing in the same trusted origin while unlocked. Serve only maintained application code, bundle assets locally and avoid third-party scripts. Do not put secret keys, bearer tokens or plaintext history in localStorage or service-worker caches.
+Local records and credentials use AES-GCM with fresh random IVs and a key derived from the device unlock passphrase using PBKDF2. The app remembers its local unlock key on the device for automatic access. Anyone with access to the unlocked device or scripts executing in the same origin can access its chats; the passphrase does not protect against that access. Serve only maintained application code, bundle assets locally and avoid third-party scripts. Do not put secret keys, bearer tokens or plaintext history in localStorage or service-worker caches.
 
 The recipient acknowledges only after authentication/decryption validation and an IndexedDB transaction completes. Browser persistence is still subject to the platform's storage policies; request persistent storage where supported and explain device-loss behavior clearly.
 
 ## Accounts and invitations
 
-Email verification demonstrates control of an email inbox, not independent proof of parenthood or age. A parent creates a child profile; another verified parent explicitly approves a contact invitation. Contact names and photos are not a searchable directory. Parent control views expose contact management, not message content.
+Email verification demonstrates control of an email inbox, not independent proof of parenthood or age. A parent creates a child profile; another verified parent explicitly approves a contact invitation. Authenticated parents can see the names and IDs of children on their own core. Contact photos are shared only after pairing; the registry is not a directory of children. Parent control views expose contact management, not message content.
 
 Email links are short-lived single-use capabilities stored hashed server-side. Following a GET does not change account/pairing state or consume the capability; explicit confirmation exchanges it for a session, then removes the URL token. Use CSRF tokens, secure/HttpOnly/SameSite cookies, no-referrer responses and generic email-initiation responses. Rate-limit email and invitation requests so they cannot become a spam relay.
 

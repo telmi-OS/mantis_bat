@@ -3,6 +3,9 @@ declare(strict_types=1);
 require __DIR__.'/_common.php';mkSession();
 $core=require dirname(__DIR__).'/src/bootstrap.php';
 try{mkTransport($core);}catch(RuntimeException){http_response_code(403);exit('HTTPS is required.');}
+// Hades may continue to launch the configured installer after setup.
+// Keep the administrator page available explicitly through ?admin=1.
+if($core->installed()&&($_SERVER['REQUEST_METHOD']??'GET')==='GET'&&!isset($_GET['admin'])){header('Location: chat.php',true,302);exit;}
 $error='';$output=[];$missing=[];
 foreach(['curl','pdo_sqlite','sodium','mbstring'] as $ext)if(!extension_loaded($ext))$missing[]=$ext;
 if(version_compare(PHP_VERSION,'8.1.0','<'))$missing[]='PHP 8.1+';
@@ -25,7 +28,7 @@ if(!$core->installed()&&$_SERVER['REQUEST_METHOD']==='POST'){
         if($mode==='network'){
             try{$core->registerNetwork();$_SESSION['install_notice']='Connected to Mantis Network. / Mit dem Mantis-Netzwerk verbunden.';}catch(Throwable){$_SESSION['install_notice']='Installed, but network registration failed. Sign in here and retry; parent email needs the network connection. / Installiert, aber Netzwerkregistrierung fehlgeschlagen. Hier anmelden und erneut versuchen.';}
         }
-        header('Location: install.php',true,303);exit;
+        header('Location: install.php?admin=1',true,303);exit;
     }catch(RuntimeException $e){$error=$e->getMessage();}catch(Throwable){$error='Installation failed. Check private storage permissions.';}
 }
 if($core->installed()&&$_SERVER['REQUEST_METHOD']==='POST'){

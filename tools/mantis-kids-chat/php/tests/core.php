@@ -10,6 +10,13 @@ function message(array $from,array $to,string $text='hello'):array{$cipher=sodiu
 function removeTree(string $path):void{if(!is_dir($path))return;foreach(scandir($path) as $entry){if($entry==='.'||$entry==='..')continue;$p=$path.'/'.$entry;if(is_dir($p))removeTree($p);else unlink($p);}rmdir($path);}
 $root=sys_get_temp_dir().'/mantis-core-test-'.bin2hex(random_bytes(6));mkdir($root,0700,true);
 try{
+ // Setup codes can be retried after a lost response only by the same device.
+ $setup=fixture($root.'/setup','cccccccccccccccc');$setup->q('INSERT INTO parents(email) VALUES(?)',['setup@example.com']);$setupParent=(int)$setup->db->lastInsertId();$setupId=$setup->createChild($setupParent,'Setup');
+ rejects(fn()=>$setup->issueEnrollmentCode($setupParent+1,$setupId),'Another parent issued a setup code');
+ $oldCode=$setup->issueEnrollmentCode($setupParent,$setupId);$code=$setup->issueEnrollmentCode($setupParent,$setupId);$box=sodium_crypto_box_keypair();$sign=sodium_crypto_sign_keypair();$attempt=['token'=>$oldCode,'retry_secret'=>bin2hex(random_bytes(32)),'box_public_key'=>base64_encode(sodium_crypto_box_publickey($box)),'sign_public_key'=>base64_encode(sodium_crypto_sign_publickey($sign))];
+ rejects(fn()=>$setup->enroll($attempt),'Replaced setup code accepted');$attempt['token']=strtolower(str_replace('-',' ',$code));$result=$setup->enroll($attempt);$retry=$setup->enroll($attempt);expect($result===$retry&&$result['user']['id']===$setupId,'Setup retry changed device identity');
+ $wrong=$attempt;$wrong['retry_secret']=bin2hex(random_bytes(32));rejects(fn()=>$setup->enroll($wrong),'Wrong retry secret accepted');$wrong=$attempt;$wrong['box_public_key']=base64_encode(random_bytes(32));rejects(fn()=>$setup->enroll($wrong),'Changed device keys accepted');
+ rejects(fn()=>$setup->issueEnrollmentCode($setupParent,$setupId),'Setup code issued for enrolled child');$setup->q('UPDATE tokens SET expires=? WHERE child_id=?',[time()-1,$setupId]);rejects(fn()=>$setup->enroll($attempt),'Expired setup retry accepted');
  $a=fixture($root.'/a','aaaaaaaaaaaaaaaa');$b=fixture($root.'/b','bbbbbbbbbbbbbbbb');$alice=child($a,'a@example.com','Alice');$bob=child($a,'b@example.com','Bob');$eve=child($a,'e@example.com','Eve');$bea=child($b,'b@example.com','Bea');
  rejects(fn()=>$a->device('invalid'),'Invalid device token accepted');
  $enroll=$a->issueToken('enroll','',$alice['id']);rejects(fn()=>$a->enroll(['token'=>$enroll,'box_public_key'=>$alice['user']['box_public_key'],'sign_public_key'=>$alice['user']['sign_public_key']]),'Existing device overwritten');

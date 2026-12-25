@@ -1,9 +1,9 @@
 'use strict';
-const CACHE = 'mantis-kids-shell-v3';
+const CACHE = 'mantis-kids-shell-v4';
 const STATIC = [
   './chat.php', './manifest.webmanifest', './assets/js/preferences.js', './assets/js/app.js',
   './assets/css/tokens.css', './assets/css/app.css', './assets/themes/mantis.css', './assets/themes/ocean.css',
-  './assets/vendor/sodium.js', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
+  './assets/vendor/sodium.js', './assets/vendor/qrcode.js', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png', './assets/icons/favicon.png', './assets/icons/maskable-512.png', './assets/icons/mascot.png'
 ];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(STATIC))); });

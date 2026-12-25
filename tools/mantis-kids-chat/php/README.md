@@ -14,9 +14,9 @@ On a development machine, the PHP built-in server can serve `public/` on loopbac
 
 ## Use
 
-Parents open the home page, request an email login link, and explicitly confirm sign-in. They can create child profiles, issue device-enrollment links, connect their own enrolled children directly, invite other contacts through parents' email addresses, approve invitations and revoke contacts. Invitation approval requires access to the invited parent's email. Each child initially has one device. Parents do not receive access to chat history.
+Parents sign in by email, create a child profile and generate a one-time device setup code. On the child's device, open the core's chat page, add it to the home screen and enter the code in the installed app. Choose a device passphrase once; the app remembers the device for subsequent visits. Each child initially has one device. Parents do not receive access to chat history.
 
-Children use `chat.php`, enroll from a parent-generated link, and choose a local unlock passphrase. Keep that passphrase and device storage: email recovery cannot restore private keys or local history. Use the browser's Add to Home Screen / Install function to install the PWA. An active app polls every ten seconds and catches up on resume; background delivery without push is not guaranteed.
+Parents can connect their own enrolled children, request contacts from the local list or enter a child ID from another core. A different parent must approve each request. Parents may revoke a contact. The app polls while open and catches up on resume; background delivery without push is not guaranteed. Clearing browser data or removing the app may erase local keys and chat history.
 
 Transport payloads are encrypted in the browser. The core deletes its copy after the next core acknowledges custody or the receiving device acknowledges local storage. Undelivered messages expire after seven days. Encrypted voice currently travels as base64 within bounded JSON, for a simple single-protocol implementation.
 
