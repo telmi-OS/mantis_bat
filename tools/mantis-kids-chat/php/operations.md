@@ -15,6 +15,8 @@ No Composer, Node, external database, CDN or build process is needed to run the 
 
 Deploy `tools/mantis-kids-chat/php/` as a PHP-public module. Hades maps the contents of `public/` to the instance's `www/` and keeps `src/` and `storage/` beside `www/`. On another host expose only `public/`. Do not copy private files into the document root, and do not rely on `.htaccess` to protect them.
 
+Hades terminates TLS before dispatching PHP. The app recognizes the Hades runtime dispatcher and uses secure cookies; the public-facing Hades proxy must enforce HTTPS and redirect HTTP. Other hosts must report HTTPS to PHP through their trusted server configuration. The app does not trust client-supplied forwarding headers.
+
 1. Deploy and open `install.php` over HTTPS in a controlled setup session. Complete setup before making a new instance available to users.
 2. Set the canonical app URL and administrator credentials. Choose network mode (default) or standalone mode and provide the requested connection details.
 3. Network mode automatically registers the instance and obtains its own private credential. The registry checks control of the endpoint, but registration is not proof of unmodified application code. Standalone instances do not federate.

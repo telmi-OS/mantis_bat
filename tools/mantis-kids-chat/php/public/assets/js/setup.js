@@ -3,6 +3,8 @@
   const network = document.getElementById("network-fields");
   const standalone = document.getElementById("standalone-fields");
   const choices = document.querySelectorAll('input[name="mode"]');
+  const baseUrl = document.querySelector('input[name="base_url"][data-detect-origin="1"]');
+  if (baseUrl) baseUrl.value = new URL('.', window.location.href).href.replace(/\/$/, '');
   if (!network || !standalone || !choices.length) return;
   const update = () => {
     const useNetwork = document.querySelector('input[name="mode"]:checked')?.value === "network";
