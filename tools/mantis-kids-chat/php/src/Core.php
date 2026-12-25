@@ -165,6 +165,21 @@ SQL);
         $name=trim($name);if($name===''||mb_strlen($name)>40)throw new RuntimeException('Name must contain 1–40 characters.');$id=$this->config['instance_id'].'-'.bin2hex(random_bytes(8));$this->q('INSERT INTO children(id,parent_id,display_name) VALUES(?,?,?)',[$id,$parent,$name]);return $id;
     }
     public function owned(int $parent,string $id):array { $r=$this->q('SELECT * FROM children WHERE id=? AND parent_id=?',[$id,$parent])->fetch();if(!$r)throw new RuntimeException('Child profile not found.');return $r; }
+    public function deleteChild(int $parent,string $id):void {
+        $this->transaction(function()use($parent,$id){
+            $this->owned($parent,$id);
+            $peers=$this->q('SELECT peer FROM contacts WHERE owner=? UNION SELECT owner AS peer FROM contacts WHERE peer=? UNION SELECT peer FROM contact_requests WHERE owner=? UNION SELECT owner AS peer FROM contact_requests WHERE peer=?',[$id,$id,$id,$id])->fetchAll(PDO::FETCH_COLUMN);
+            foreach($this->q('SELECT id,payload FROM events')->fetchAll() as $event){$payload=json_decode($event['payload'],true);$contains=function($v)use(&$contains,$id):bool{if(is_array($v)){foreach($v as $item)if($contains($item))return true;return false;}return is_string($v)&&$v===$id;};if($contains($payload))$this->q('DELETE FROM events WHERE id=?',[$event['id']]);}
+            foreach(array_unique($peers) as $peer){$this->revokeLocal($id,$peer);if(explode('-',$peer)[0]===$this->config['instance_id'])$this->revokeLocal($peer,$id);else $this->queueEvent(explode('-',$peer)[0],['type'=>'revoke','owner'=>$peer,'peer'=>$id]);}
+            $this->q('DELETE FROM envelopes WHERE sender=? OR recipient=?',[$id,$id]);
+            $this->q('DELETE FROM receipts WHERE sender=? OR recipient=?',[$id,$id]);
+            $this->q('DELETE FROM contacts WHERE owner=?',[$id]);
+            $this->q('DELETE FROM contact_requests WHERE owner=? OR peer=?',[$id,$id]);
+            $this->q('DELETE FROM invitations WHERE owner=? OR accepted_peer=?',[$id,$id]);
+            $this->q('DELETE FROM tokens WHERE child_id=?',[$id]);
+            $this->q('DELETE FROM children WHERE id=? AND parent_id=?',[$id,$parent]);
+        });
+    }
     public function enroll(array $p):array {
         self::key((string)($p['box_public_key']??''),32);self::key((string)($p['sign_public_key']??''),32);
         $supplied=(string)($p['token']??'');$normalized=strtoupper(str_replace(['-',' '],'',trim($supplied)));if(preg_match('/\A[0-9A-F]{16}\z/D',$normalized)){
