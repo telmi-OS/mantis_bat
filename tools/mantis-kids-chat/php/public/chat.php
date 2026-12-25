@@ -21,11 +21,11 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
   <link rel="stylesheet" href="assets/css/tokens.css?v=5">
   <link rel="stylesheet" href="assets/themes/mantis.css?v=5">
   <link rel="stylesheet" href="assets/themes/ocean.css?v=5">
-  <link rel="stylesheet" href="assets/css/app.css?v=5">
+  <link rel="stylesheet" href="assets/css/app.css?v=6">
   <script src="assets/js/preferences.js?v=5"></script>
   <script src="assets/vendor/sodium.js?v=5" defer></script>
   <script src="assets/vendor/qrcode.js?v=5" defer></script>
-  <script src="assets/js/app.js?v=5" defer></script>
+  <script src="assets/js/app.js?v=6" defer></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
