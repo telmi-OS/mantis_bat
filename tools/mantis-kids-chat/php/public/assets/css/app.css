@@ -7,3 +7,17 @@
 
 /* Keep the chat inside the visible area when a mobile keyboard is open. */
 .app{height:var(--chat-viewport-height,100vh);height:var(--chat-viewport-height,100dvh)}
+
+/* A calmer landing split: story gets its own column and the setup form stays compact. */
+.welcome-content{max-width:1240px;grid-template-columns:minmax(0,1.08fr) minmax(340px,.82fr);gap:clamp(2rem,5vw,5rem)}
+.welcome-story{min-width:0;display:grid;align-content:center}
+.welcome-story-copy{max-width:35rem;margin:-.35rem auto 0;padding:0 1rem}
+.welcome-story-copy h1{font-size:clamp(2.5rem,5vw,4.6rem);line-height:1.04;letter-spacing:-.06em;margin:.65rem 0 1rem}
+.welcome-story-copy .lead{max-width:34rem}
+.welcome-card{padding:clamp(1.35rem,2.4vw,2rem);max-width:100%}
+.welcome-card form label{margin:.65rem 0 .35rem}
+.welcome-card .field-help{margin:.35rem 0 .7rem}
+@media(max-width:850px){.welcome-content{grid-template-columns:minmax(0,1fr) minmax(300px,.9fr);gap:1.25rem}.welcome-story-copy h1{font-size:clamp(2.25rem,5vw,3.2rem)}}
+@media(max-width:640px){.welcome-content{display:flex;flex-direction:column;align-items:stretch;gap:.5rem}.welcome-story{display:grid;grid-template-columns:minmax(110px,.42fr) minmax(0,1fr);align-items:center;gap:.2rem}.hero-art{height:130px}.hero-mascot{width:205px;margin:-8px auto 0}.welcome-story-copy{margin:0;padding:0 .25rem}.welcome-story-copy h1{font-size:clamp(1.9rem,8vw,2.5rem);margin:.35rem 0 .45rem}.welcome-story-copy .lead{font-size:.84rem;line-height:1.45;margin:0}.welcome-card{padding:1.1rem;border-radius:22px}.welcome-footer{padding:.75rem}}
+/* Keep the chat aligned to Safari's visible viewport while the keyboard opens. */
+@media(max-width:640px){.app{position:fixed;z-index:5;left:0;top:var(--chat-viewport-top,0px);width:100%;height:var(--chat-viewport-height,100vh);height:var(--chat-viewport-height,100dvh);max-width:none;overflow:hidden}.chat-main,.sidebar{height:100%;min-height:0}.conversation{height:100%;min-height:0}.messages{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.composer{flex-shrink:0}.transport-note{flex-shrink:0}}

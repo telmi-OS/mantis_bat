@@ -257,8 +257,10 @@
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('install-button').hidden=false;$('welcome-install').hidden=false;});$('install-button').addEventListener('click',async()=>{if(installPrompt){await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('install-button').hidden=true;}});$('welcome-install').addEventListener('click',()=>$('install-button').click());window.addEventListener('appinstalled',()=>notice('installDone'));
   // The visual viewport shrinks when the on-screen keyboard opens, including in installed apps.
   if(window.visualViewport){
-    const fitChat=()=>{document.documentElement.style.setProperty('--chat-viewport-height',window.visualViewport.height+'px');};
+    const fitChat=()=>{const viewport=window.visualViewport;document.documentElement.style.setProperty('--chat-viewport-height',viewport.height+'px');document.documentElement.style.setProperty('--chat-viewport-top',viewport.offsetTop+'px');};
     window.visualViewport.addEventListener('resize',fitChat);
+    window.visualViewport.addEventListener('scroll',fitChat);
+    window.addEventListener('orientationchange',()=>setTimeout(fitChat,250));
     fitChat();
   }
   bootstrap();

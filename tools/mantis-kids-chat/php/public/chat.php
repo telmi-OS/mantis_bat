@@ -32,11 +32,8 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
   <section id="welcome" class="welcome">
     <header class="welcome-top"><a class="wordmark" href="./"><img src="assets/icons/icon-192.png" width="44" height="44" alt=""><span>Mantis <strong>Kids Chat</strong></span></a><button type="button" class="quiet language-toggle" data-i18n="languageToggle">Deutsch</button></header>
     <main class="welcome-content">
-      <div class="hero-art"><div class="hero-orbit"></div><img src="assets/icons/mascot.png" width="660" height="440" alt="Mantis" class="hero-mascot"><span class="hero-star star-one" aria-hidden="true">✦</span><span class="hero-star star-two" aria-hidden="true">✧</span><span class="hero-note" data-i18n="heroNote">Little chats. Big friendships.</span></div>
+      <div class="welcome-story"><div class="hero-art"><div class="hero-orbit"></div><img src="assets/icons/mascot.png" width="660" height="440" alt="Mantis" class="hero-mascot"><span class="hero-star star-one" aria-hidden="true">✦</span><span class="hero-star star-two" aria-hidden="true">✧</span><span class="hero-note" data-i18n="heroNote">Little chats. Big friendships.</span></div><div class="welcome-story-copy"><span class="eyebrow" data-i18n="welcomeEyebrow">YOUR FRIENDS. YOUR SPACE.</span><h1 data-i18n="welcomeTitle">Hey, let's chat!</h1><p class="lead" data-i18n="welcomeLead">A little place for your favourite people. Messages, emojis and voice notes, just between friends.</p></div></div>
       <div class="welcome-card">
-        <span class="eyebrow" data-i18n="welcomeEyebrow">YOUR FRIENDS. YOUR SPACE.</span>
-        <h1 data-i18n="welcomeTitle">Hey, let's chat!</h1>
-        <p class="lead" data-i18n="welcomeLead">A little place for your favourite people. Messages, emojis and voice notes, just between friends.</p>
         <div id="loading" class="notice" data-i18n="loading">Getting your space ready…</div>
         <form id="unlock-form" hidden>
           <label for="unlock-pass" data-i18n="unlockLabel">Your device passphrase</label>
