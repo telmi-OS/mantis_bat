@@ -150,7 +150,14 @@
   }
   function releaseMediaUrls(){for(const url of mediaUrls)URL.revokeObjectURL(url);mediaUrls.clear();}
   function renderMessages() {
-    const host=$('messages');const nearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<100;host.replaceChildren();releaseMediaUrls();
+    const host=$('messages');
+    const previousTop=host.scrollTop;
+    const nearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<100;
+    const hostTop=host.getBoundingClientRect().top;
+    const anchor=nearBottom||host.clientHeight===0?null:[...host.querySelectorAll('.message')].find(item=>{const rect=item.getBoundingClientRect();return rect.bottom>hostTop&&rect.top<hostTop+host.clientHeight;});
+    const anchorId=anchor?.dataset.id;
+    const anchorOffset=anchor?anchor.getBoundingClientRect().top-hostTop:0;
+    host.replaceChildren();releaseMediaUrls();
     const entries=[...messages.values()].filter(m=>m.peer===selected&&m.kind!=='profile').sort((a,b)=>a.created_at-b.created_at||a.id.localeCompare(b.id));
     if(!entries.length){const empty=document.createElement('p');empty.className='chat-start';empty.textContent=t('startChat');host.append(empty);return;}
     let lastDate='';
@@ -160,6 +167,11 @@
       const meta=document.createElement('span');meta.className='message-meta';const time=document.createElement('time');time.dateTime=date.toISOString();time.textContent=date.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'});meta.append(time);if(m.outgoing){const status=document.createElement('span');const key=m.status==='queued'?'queued':m.status==='delivered'?'delivered':m.status==='expired'?'expired':m.status==='revoked'?'revoked':m.status==='failed'?'failed':'accepted';status.textContent=t(key);meta.append(status);}bubble.append(meta);host.append(bubble);
     }
     if(nearBottom)host.scrollTop=host.scrollHeight;
+    else {
+      const restored=anchorId?[...host.querySelectorAll('.message')].find(item=>item.dataset.id===anchorId):null;
+      if(restored)host.scrollTop+=restored.getBoundingClientRect().top-host.getBoundingClientRect().top-anchorOffset;
+      else host.scrollTop=previousTop;
+    }
   }
   function renderConversation(){
     const candidate=vault.contacts[selected];const contact=candidate?.status==='revoked'?null:candidate;$('chat-empty').hidden=Boolean(contact);$('conversation').hidden=!contact;if(!contact)return;
@@ -169,7 +181,7 @@
     $('verify-button').disabled=blocked;renderMessages();
   }
   function render(){if(!unlocked)return;const profile=vault.profile||{};$('my-name').textContent=profile.display_name||vault.user.display_name;avatar($('my-avatar'),profile,$('my-name').textContent);renderContacts();renderConversation();}
-  async function openConversation(id){if(!vault.contacts[id])return;selected=id;$('chat-app').classList.add('chat-open');await serialized(async()=>{const changes=[];for(const m of messages.values()){if(m.peer===id&&!m.outgoing&&!m.seen){m.seen=true;changes.push({store:'messages',value:await encryptLocal(m.id,m)});}}if(changes.length)await commit(changes);});render();$('messages').scrollTop=$('messages').scrollHeight;}
+  async function openConversation(id,scrollToEnd=true){if(!vault.contacts[id])return;selected=id;$('chat-app').classList.add('chat-open');await serialized(async()=>{const changes=[];for(const m of messages.values()){if(m.peer===id&&!m.outgoing&&!m.seen){m.seen=true;changes.push({store:'messages',value:await encryptLocal(m.id,m)});}}if(changes.length)await commit(changes);});render();if(scrollToEnd)$('messages').scrollTop=$('messages').scrollHeight;}
   async function enrollDevice(){
     const token=vault.pending_enrollment||pendingEnrollment;if(!token)throw new Error(t('enrollRetry'));
     const result=await api('enroll',{token,retry_secret:vault.retry_secret,box_public_key:vault.box_public_key,sign_public_key:vault.sign_public_key});
@@ -315,7 +327,7 @@
   for(const emoji of emojis){const button=document.createElement('button');button.type='button';button.textContent=emoji;button.setAttribute('aria-label',emoji);button.addEventListener('click',()=>{const input=$('message-input');if(input.value.length+emoji.length<=8000){const start=input.selectionStart,end=input.selectionEnd;input.value=input.value.slice(0,start)+emoji+input.value.slice(end);input.focus();input.setSelectionRange(start+emoji.length,start+emoji.length);}$('emoji-picker').hidden=true;});$('emoji-picker').append(button);}
   $('emoji-button').addEventListener('click',()=>$('emoji-picker').hidden=!$('emoji-picker').hidden);
   window.addEventListener('online',()=>{if(unlocked){setConnection('connecting');sync();}});window.addEventListener('offline',()=>{if(unlocked)setConnection('offline');});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(recorder?.state==='recording')recorder.stop();}else if(unlocked){sync();if(selected)openConversation(selected);hiddenAt=0;}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(recorder?.state==='recording')recorder.stop();}else if(unlocked){sync();if(selected)openConversation(selected,false);hiddenAt=0;}});
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('install-button').hidden=false;$('welcome-install').hidden=false;});$('install-button').addEventListener('click',async()=>{if(installPrompt){await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('install-button').hidden=true;}});$('welcome-install').addEventListener('click',()=>$('install-button').click());window.addEventListener('appinstalled',()=>notice('installDone'));
   // Safari can pan the visual viewport as well as resize it during keyboard animation.
   const viewport=window.visualViewport;
