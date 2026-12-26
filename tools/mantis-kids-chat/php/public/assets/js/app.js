@@ -25,7 +25,15 @@
   Object.assign(WORDS.de, {introEyebrow:'KLEINE CHATS, LIEBEVOLL GEMACHT',introTitle:'Für ihre Welt gemacht.',introLead:'Ein gutes Gefühl für Eltern und viel Platz für Kinder, sie selbst zu sein.',introFriendsTitle:'Freunde mit dem OK der Eltern',introFriends:'Eltern bestätigen Kontakte und können sie jederzeit wieder entfernen.',introPrivateTitle:'Gespräche unter Freunden',introPrivate:'Nachrichten werden vor dem Senden auf dem Gerät verschlüsselt. Der Verlauf bleibt auf dem Gerät des Kindes.',introProfileTitle:'Ein kleines Stück von ihnen',introProfile:'Mit Namen und Bild wird der Chat persönlich. Beides wird mit bestätigten Kontakten geteilt.',introParentEyebrow:'LIEBE ELTERN, DIESER TEIL IST FÜR EUCH',introParentTitle:'Machen wir Platz für ein kleines Hallo.',introParent:'Melde dich mit deiner E-Mail-Adresse an, erstelle ein Kinderprofil und richtet das Gerät gemeinsam ein.'});
   WORDS.en.voicePlaybackError='Could not play this voice message.';
   WORDS.de.voicePlaybackError='Die Sprachnachricht konnte nicht abgespielt werden.';
+  const enrollmentStorageKey=databaseName+':pending-enrollment';
   let pendingEnrollment = new URL(location.href).searchParams.get('enroll');
+  // Keep the one-time link in this tab while removing it from the address bar.
+  // This also allows a reload or language change during setup.
+  try{
+    if(pendingEnrollment)sessionStorage.setItem(enrollmentStorageKey,pendingEnrollment);
+    else pendingEnrollment=sessionStorage.getItem(enrollmentStorageKey);
+  }catch(_){/* Setup can continue in memory if session storage is unavailable. */}
+  function clearPendingEnrollment(){pendingEnrollment=null;try{sessionStorage.removeItem(enrollmentStorageKey);}catch(_){}}
   let resettingLocal = false;
   Object.assign(WORDS.en, {
     deleteLocal: 'Delete local profile',
@@ -47,6 +55,8 @@
   });
   Object.assign(WORDS.en,{inviteTitle:'Invite a friend',inviteHelp:'Enter your friend’s parent’s email. Your parent will approve the invitation first.',inviteEmail:'Friend’s parent’s email',inviteSend:'Ask to invite',inviteCancel:'Cancel',inviteSent:'Your parent will receive an email to approve the invitation.',inviteError:'Could not send the request. Please try again.'});
   Object.assign(WORDS.de,{inviteTitle:'Freund einladen',inviteHelp:'Gib die E-Mail-Adresse der Eltern deines Freundes ein. Deine Eltern bestätigen die Einladung zuerst.',inviteEmail:'E-Mail der Eltern deines Freundes',inviteSend:'Einladung anfragen',inviteCancel:'Abbrechen',inviteSent:'Deine Eltern erhalten eine E-Mail, um die Einladung zu bestätigen.',inviteError:'Die Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.'});
+  Object.assign(WORDS.en,{setupPageEyebrow:'YOUR CHAT HOME',setupPageTitle:'Let’s get you ready!',setupPageLead:'Choose a passphrase to protect the chats stored on this device. Your private keys are created here automatically.',passHelp:'Use at least 10 characters. Your device remembers it, so you only enter it during setup.'});
+  Object.assign(WORDS.de,{setupPageEyebrow:'DEIN CHAT-ZUHAUSE',setupPageTitle:'Los geht’s!',setupPageLead:'Wähle eine Passphrase für die Chats auf diesem Gerät. Deine privaten Schlüssel werden hier automatisch erstellt.',passHelp:'Mindestens 10 Zeichen. Dein Gerät merkt sich die Passphrase, du gibst sie nur bei der Einrichtung ein.'});
   let toastTimer, pollTimer, installPrompt, recorder, recordingStream, recordingTimer, voiceBlob, voiceUrl;
   const voicePlayers = new Map();
   const t = key => WORDS[lang]?.[key] || WORDS.en[key] || key;
@@ -57,7 +67,7 @@
   function fromBase64(text) { const raw=atob(text); return Uint8Array.from(raw, c=>c.charCodeAt(0)); }
   function cleanEnrollmentUrl() { const url=new URL(location.href); url.searchParams.delete('enroll'); history.replaceState(null,'',url.pathname+url.search+url.hash); }
   // Read once, remove before any app-origin API call or service-worker registration.
-  if (pendingEnrollment) cleanEnrollmentUrl();
+  if (pendingEnrollment){document.body.classList.add('setup-flow');cleanEnrollmentUrl();}
   function notice(key, detail='') { clearTimeout(toastTimer); $('toast').textContent = t(key) + (detail ? ' '+detail : ''); $('toast').hidden=false; toastTimer=setTimeout(()=>$('toast').hidden=true,6500); }
   function translate() {
     document.documentElement.lang=lang;
@@ -200,10 +210,10 @@
     const token=vault.pending_enrollment||pendingEnrollment;if(!token)throw new Error(t('enrollRetry'));
     const result=await api('enroll',{token,retry_secret:vault.retry_secret,box_public_key:vault.box_public_key,sign_public_key:vault.sign_public_key});
     if(!result.device_token||!result.user?.id)throw new Error(t('enrollFailed'));
-    vault.device_token=result.device_token;vault.user=result.user;vault.profile={display_name:result.user.display_name||t('friend'),photo:''};delete vault.pending_enrollment;delete vault.retry_secret;pendingEnrollment=null;await saveVault();
+    vault.device_token=result.device_token;vault.user=result.user;vault.profile={display_name:result.user.display_name||t('friend'),photo:''};delete vault.pending_enrollment;delete vault.retry_secret;clearPendingEnrollment();await saveVault();
   }
   async function startUnlocked(){
-    unlocked=true;sessionEpoch++;$('welcome').hidden=true;$('chat-app').hidden=false;$('unlock-pass').value='';$('new-pass').value='';$('confirm-pass').value='';
+    unlocked=true;sessionEpoch++;document.body.classList.remove('setup-flow');$('welcome').hidden=true;$('chat-app').hidden=false;$('unlock-pass').value='';$('new-pass').value='';$('confirm-pass').value='';
     messages.clear();outbox.clear();
     try{for(const row of await readAll('messages')){const m=await decryptLocal(row);messages.set(m.id,m);}for(const row of await readAll('outbox')){const entry=await decryptLocal(row);outbox.set(entry.id,entry);}}catch(error){lock();throw error;}
     render();setConnection(navigator.onLine?'connecting':'offline');if(!vault.device_token){try{await enrollDevice();render();}catch(_){notice('enrollFailed');}}

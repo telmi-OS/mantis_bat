@@ -1,0 +1,11 @@
+.setup-copy,.setup-language{display:none}
+body.setup-flow #welcome .hero,body.setup-flow #welcome .features,body.setup-flow #get-started,body.setup-flow .regular-copy,body.setup-flow .approval-code,body.setup-flow .site-header nav .lang,body.setup-flow .site-header nav .header-chat{display:none}
+body.setup-flow #welcome .setup-copy{display:block}
+body.setup-flow .setup-language{display:inline-flex;background:transparent;color:var(--color-accent);padding:.5rem;font-size:.85rem}
+body.setup-flow #welcome main{flex:1;display:grid;align-items:center}
+body.setup-flow #chat-setup{width:100%;padding-block:3rem;gap:clamp(2rem,6vw,5rem)}
+body.setup-flow #chat-setup .start-copy{max-width:31rem}
+body.setup-flow #chat-setup .start-copy h2{font-size:clamp(2.4rem,5vw,4rem)}
+body.setup-flow #chat-setup .start-card{width:100%}
+body.setup-flow #enroll-form .quiet-link,body.setup-flow #install-guide{display:none}
+@media(max-width:700px){body.setup-flow #chat-setup{padding-block:2rem 3rem;gap:1.75rem}body.setup-flow #chat-setup .start-copy h2{font-size:clamp(2rem,9vw,2.7rem)}}
