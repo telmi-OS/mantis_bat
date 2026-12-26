@@ -1,12 +1,17 @@
 <?php
 declare(strict_types=1);
+require __DIR__.'/_common.php';
+mkSession();
+if (isset($_GET['lang']) && in_array($_GET['lang'], ['de','en'], true)) $_SESSION['lang']=$_GET['lang'];
+$lang=$_SESSION['lang']??(str_starts_with(strtolower($_SERVER['HTTP_ACCEPT_LANGUAGE']??''),'de')?'de':'en');
+$t=static fn(string $en,string $de):string => $lang==='de'?$de:$en;
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
 ?><!doctype html>
-<html lang="en" data-theme="mantis">
+<html lang="<?=mkh($lang)?>" data-welcome-lang="<?=mkh($lang)?>" data-theme="mantis">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -22,19 +27,23 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
   <link rel="stylesheet" href="assets/themes/mantis.css?v=5">
   <link rel="stylesheet" href="assets/themes/ocean.css?v=5">
   <link rel="stylesheet" href="assets/css/app.css?v=7">
-  <script src="assets/js/preferences.js?v=6"></script>
+  <link rel="stylesheet" href="assets/css/welcome.css?v=1">
+  <script src="assets/js/preferences.js?v=7"></script>
   <script src="assets/vendor/sodium.js?v=5" defer></script>
   <script src="assets/vendor/qrcode.js?v=5" defer></script>
-  <script src="assets/js/app.js?v=8" defer></script>
+  <script src="assets/js/app.js?v=9" defer></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <section id="welcome" class="welcome">
-    <header class="welcome-top"><a class="wordmark" href="./"><img src="assets/icons/icon-192.png" width="44" height="44" alt=""><span>Mantis <strong>Kids Chat</strong></span></a><button type="button" class="quiet language-toggle" data-i18n="languageToggle">Deutsch</button></header>
-    <main class="welcome-content">
-      <div class="welcome-story"><div class="hero-art"><div class="hero-orbit"></div><img src="assets/icons/mascot.png" width="660" height="440" alt="Mantis" class="hero-mascot"><span class="hero-star star-one" aria-hidden="true">✦</span><span class="hero-star star-two" aria-hidden="true">✧</span><span class="hero-note" data-i18n="heroNote">Little chats. Big friendships.</span></div><div class="welcome-story-copy"><span class="eyebrow" data-i18n="welcomeEyebrow">YOUR FRIENDS. YOUR SPACE.</span><h1 data-i18n="welcomeTitle">Hey, let's chat!</h1><p class="lead" data-i18n="welcomeLead">A little place for your favourite people. Messages, emojis and voice notes, just between friends.</p></div></div>
-      <div class="welcome-card">
-        <div id="loading" class="notice" data-i18n="loading">Getting your space ready…</div>
+<header class="site-header"><a class="brand" href="./"><img src="assets/icons/icon-192.png" width="48" height="48" alt=""><span>Mantis <b>Kids Chat</b></span></a><nav aria-label="<?=mkh($t('Language and chat','Sprache und Chat'))?>"><a class="lang" href="?lang=<?= $lang==='en'?'de':'en' ?>" lang="<?= $lang==='en'?'de':'en' ?>"><?= $lang==='en'?'Deutsch':'English' ?></a><a class="header-chat" href="#chat-setup"><?=mkh($t('Open my chat','Meinen Chat öffnen'))?> <span aria-hidden="true">↗</span></a></nav></header>
+<main><section class="hero"><div class="hero-copy"><span class="eyebrow"><?=mkh($t('A LITTLE SPACE FOR BIG FRIENDSHIPS','EIN KLEINER ORT FÜR GROSSE FREUNDSCHAFTEN'))?></span><h1><?=mkh($t('A little hello goes a long way.','Ein kleines Hallo macht große Freude.'))?></h1><p class="lead"><?=mkh($t('A friendly place for kids to share messages, emojis and voice notes with friends their parents have approved.','Ein freundlicher Ort für Kinder: Nachrichten, Emojis und Sprachnachrichten mit Freunden teilen, die ihre Eltern bestätigt haben.'))?></p><a class="button primary" href="#get-started"><?=mkh($t('Get started together','Gemeinsam loslegen'))?> <span aria-hidden="true">→</span></a><a class="text-link" href="#chat-setup"><?=mkh($t('Already set up? Open your chat','Schon eingerichtet? Chat öffnen'))?></a></div><div class="hero-art"><div class="orbit"></div><span class="spark s1" aria-hidden="true">✦</span><span class="spark s2" aria-hidden="true">✳</span><img src="assets/icons/mascot.png" width="660" height="440" alt="Mantis"><div class="hello-bubble" aria-hidden="true"><?=mkh($t('Hello, friend!','Hallo, Freund!'))?> <span>✦</span></div></div></section>
+<section class="features"><div class="section-heading"><span class="eyebrow"><?=mkh($t('SMALL CHATS, THOUGHTFUL DETAILS','KLEINE CHATS, LIEBEVOLL GEMACHT'))?></span><h2><?=mkh($t('Made for their world.','Für ihre Welt gemacht.'))?></h2><p><?=mkh($t('A little more peace of mind, with plenty of room to be themselves.','Ein gutes Gefühl für Eltern und viel Platz für Kinder, sie selbst zu sein.'))?></p></div><div class="feature-grid">
+<article><div class="feature-icon" aria-hidden="true">♡</div><h3><?=mkh($t('Friends, with a grown-up’s OK','Freunde mit dem OK der Eltern'))?></h3><p><?=mkh($t('Parents invite and approve each contact by email. They can remove a contact whenever needed.','Eltern laden Kontakte per E-Mail ein und bestätigen sie. Sie können Kontakte jederzeit wieder entfernen.'))?></p></article>
+<article><div class="feature-icon" aria-hidden="true">✧</div><h3><?=mkh($t('Conversations between friends','Gespräche unter Freunden'))?></h3><p><?=mkh($t('Messages are encrypted on the device before they travel. Chat history stays on the child’s device, not in the parent area.','Nachrichten werden vor dem Senden auf dem Gerät verschlüsselt. Der Verlauf bleibt auf dem Gerät des Kindes, nicht im Elternbereich.'))?></p></article>
+<article><div class="feature-icon" aria-hidden="true">☺</div><h3><?=mkh($t('A little bit of them','Ein kleines Stück von ihnen'))?></h3><p><?=mkh($t('A name and picture make it feel like theirs. They are shared with approved contacts.','Mit Namen und Bild wird der Chat persönlich. Beides wird mit bestätigten Kontakten geteilt.'))?></p></article>
+</div><p class="privacy-note"><?=mkh($t('The service handles account and delivery information needed to connect devices. Protect the device and its unlock passphrase: lost local chats cannot be recovered by email.','Der Dienst verarbeitet Konto- und Zustellinformationen, um Geräte zu verbinden. Schütze das Gerät und seine Passphrase: Verlorene lokale Chats lassen sich nicht per E-Mail wiederherstellen.'))?></p></section>
+<section id="get-started" class="start"><div class="start-copy"><span class="eyebrow"><?=mkh($t('GROWN-UPS, THIS PART IS FOR YOU','LIEBE ELTERN, DIESER TEIL IST FÜR EUCH'))?></span><h2><?=mkh($t('Let’s make room for a little hello.','Machen wir Platz für ein kleines Hallo.'))?></h2><p><?=mkh($t('Start with your email. We’ll send you a sign-in link so you can create a child’s profile, set up their device and invite a friend.','Starte mit deiner E-Mail-Adresse. Wir schicken dir einen Anmeldelink. Danach kannst du ein Kinderprofil erstellen, das Gerät einrichten und Freunde einladen.'))?></p><ol><li><?=mkh($t('Confirm your email','E-Mail bestätigen'))?></li><li><?=mkh($t('Set up your child’s device','Gerät des Kindes einrichten'))?></li><li><?=mkh($t('Approve friends together','Gemeinsam Freunde bestätigen'))?></li></ol></div><div class="start-card"><span class="card-heart" aria-hidden="true">✦</span><h3><?=mkh($t('Hello, grown-up!','Hallo, liebe Eltern!'))?></h3><p><?=mkh($t('We’ll send a private sign-in link to your inbox.','Wir schicken einen privaten Anmeldelink an dein Postfach.'))?></p><form action="parent.php" method="post"><?=mkForm()?><input type="hidden" name="action" value="login"><label for="parent-email"><?=mkh($t('Your email address','Deine E-Mail-Adresse'))?></label><input id="parent-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="<?=mkh($t('you@example.com','du@beispiel.de'))?>"><button class="button primary" type="submit"><?=mkh($t('Send my sign-in link','Anmeldelink senden'))?> <span aria-hidden="true">→</span></button></form><p class="fine"><?=mkh($t('Already have a parent account? Use the same email to sign in.','Du hast schon ein Elternkonto? Melde dich mit derselben E-Mail-Adresse an.'))?></p><a href="parent.php"><?=mkh($t('Open parent controls','Zum Elternbereich'))?></a></div></section><section class="features qr-section"><div class="section-heading"><span class="eyebrow"><?=mkh($t('OPEN MANTIS TOGETHER','MANTIS GEMEINSAM ÖFFNEN'))?></span><h2><?=mkh($t('A little hello, anywhere.','Ein kleines Hallo, überall.'))?></h2><p><?=mkh($t('Scan this code to open Mantis on another device.','Scanne diesen Code, um Mantis auf einem anderen Gerät zu öffnen.'))?></p><div id="chat-qr" aria-label="QR code"></div></div></section><section id="chat-setup" class="start"><div class="start-copy"><span class="eyebrow"><?=mkh($t('YOUR FRIENDS. YOUR SPACE.','DEINE FREUNDE. DEIN PLATZ.'))?></span><h2><?=mkh($t('Make yourself at home.','Mach es dir gemütlich.'))?></h2><p><?=mkh($t('Ask your parent for your setup code and get this device ready for your chats.','Frag deine Eltern nach deinem Einrichtungscode und mach dieses Gerät für deine Chats bereit.'))?></p></div><div class="start-card">        <div id="loading" class="notice" data-i18n="loading">Getting your space ready…</div>
         <form id="unlock-form" hidden>
           <label for="unlock-pass" data-i18n="unlockLabel">Your device passphrase</label>
           <input id="unlock-pass" type="password" autocomplete="current-password" required minlength="10" maxlength="200">
@@ -44,7 +53,7 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
           <button type="button" class="quiet danger" data-reset-local data-i18n="deleteLocal">Delete local profile</button>
         </form>
         <div id="install-guide" class="notice" hidden><strong data-i18n="installTitle">Make Mantis your app</strong><p data-i18n="installFirst">Install Mantis before connecting your device, then open it from your home screen.</p><button id="welcome-install" type="button" class="secondary" hidden data-i18n="install">Install app</button><p data-i18n="installHelp">On iPhone: Share → Add to Home Screen.</p></div>
-        <details class="notice"><summary data-i18n="shareChat">Open Mantis on another device</summary><p data-i18n="scanChat">Scan to open this chat on another device.</p><div id="chat-qr" aria-label="QR code"></div></details>
+
         <form id="enroll-form" hidden>
           <p class="notice" data-i18n="enrollIntro">Your parent has invited you. Let's make this device your chat home.</p>
           <label for="setup-code" data-i18n="setupCode">Parent approval code</label>
@@ -59,19 +68,9 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
         </form>
         <div id="no-enrollment" hidden><p class="notice" data-i18n="askParent">First time here? Ask your parent to create your profile and open your personal device link.</p><a class="button primary wide" href="parent.php" data-i18n="parentStart">Parents: get started</a></div>
         <div id="startup-error" class="notice danger" role="alert" hidden></div><button id="setup-retry" type="button" class="secondary wide" hidden>Retry / Erneut versuchen</button>
-        <div class="trust-row"><span aria-hidden="true">♡</span><span data-i18n="trust">Parent-approved friends · Chats stay on your device</span></div>
-      </div>
-    </main>
-    <section class="welcome-intro" aria-labelledby="intro-heading">
-      <div class="intro-heading"><span class="eyebrow" data-i18n="introEyebrow">SMALL CHATS, THOUGHTFUL DETAILS</span><h2 id="intro-heading" data-i18n="introTitle">Made for their world.</h2><p data-i18n="introLead">A little more peace of mind, with plenty of room to be themselves.</p></div>
-      <div class="intro-features">
-        <article><span aria-hidden="true">♡</span><h3 data-i18n="introFriendsTitle">Friends, with a grown-up’s OK</h3><p data-i18n="introFriends">Parents approve contacts and can remove them whenever needed.</p></article>
-        <article><span aria-hidden="true">✧</span><h3 data-i18n="introPrivateTitle">Conversations between friends</h3><p data-i18n="introPrivate">Messages are encrypted on the device before they travel. Chat history stays on the child’s device.</p></article>
-        <article><span aria-hidden="true">☺</span><h3 data-i18n="introProfileTitle">A little bit of them</h3><p data-i18n="introProfile">A name and picture make it feel like theirs. They are shared with approved contacts.</p></article>
-      </div>
-      <div class="intro-parent"><div><span class="eyebrow" data-i18n="introParentEyebrow">GROWN-UPS, THIS PART IS FOR YOU</span><h2 data-i18n="introParentTitle">Let’s make room for a little hello.</h2><p data-i18n="introParent">Sign in with your email, create a child’s profile, and get their device ready together.</p></div><a class="button primary" href="parent.php" data-i18n="parentStart">Parents: get started</a></div>
-    </section>
-    <footer class="welcome-footer"><span>teleport AI Solutions Ltd</span><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer">Powered by telmi OS</a><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer" data-i18n="legal">Legal & privacy</a></footer>
+</div></section></main>
+<footer class="site-footer"><div><strong>Mantis Kids Chat</strong><span>teleport AI Solutions Ltd</span></div><div><a href="https://teleport-ai.com" rel="noreferrer">Powered by telmi OS</a><a href="https://teleport-ai.com" rel="noreferrer"><?=mkh($t('Legal & privacy','Rechtliches & Datenschutz'))?></a></div></footer>
+
   </section>
 
   <div id="chat-app" class="app" hidden>

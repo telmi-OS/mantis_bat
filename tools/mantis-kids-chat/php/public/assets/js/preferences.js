@@ -6,7 +6,9 @@
   try {
     const theme = localStorage.getItem(prefix + 'theme');
     document.documentElement.dataset.theme = themes.includes(theme) ? theme : 'mantis';
-    const language = localStorage.getItem(prefix + 'language');
+    const queryLanguage = new URL(location.href).searchParams.get('lang');
+    const language = ['en', 'de'].includes(queryLanguage) ? queryLanguage : localStorage.getItem(prefix + 'language');
+    if (['en', 'de'].includes(queryLanguage)) localStorage.setItem(prefix + 'language', queryLanguage);
     document.documentElement.lang = ['en', 'de'].includes(language) ? language : (navigator.language.startsWith('de') ? 'de' : 'en');
   } catch (_) { document.documentElement.lang = navigator.language.startsWith('de') ? 'de' : 'en'; }
 })();
