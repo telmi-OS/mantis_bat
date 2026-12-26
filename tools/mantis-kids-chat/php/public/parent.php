@@ -14,6 +14,34 @@ $error='';$notice='';
 foreach(['login'=>'pending_login','accept'=>'pending_cap','invitation'=>'pending_cap'] as $query=>$sessionKey){if(isset($_GET[$query])&&is_string($_GET[$query])&&strlen($_GET[$query])<4096){$_SESSION[$sessionKey]=$_GET[$query];header('Location: parent.php',true,303);exit;}}
 $cap=null;
 if(!empty($_SESSION['pending_cap'])){try{$cap=json_decode(base64_decode(strtr($_SESSION['pending_cap'],'-_','+/'),true)?:'',true,16,JSON_THROW_ON_ERROR);if(!is_array($cap)||!isset($cap['instance'],$cap['invite'],$cap['token'],$cap['email'],$cap['expires'])||!is_string($cap['instance'])||!is_string($cap['invite'])||!is_string($cap['token'])||!is_string($cap['email'])||!is_int($cap['expires'])||$cap['expires']<time())throw new RuntimeException();}catch(Throwable){unset($_SESSION['pending_cap']);$cap=null;$error=$t('Invitation expired or invalid.','Einladung abgelaufen oder ungültig.');}}
+// An invitation arriving by email proves access to that mailbox. Only an explicit
+// confirmation POST creates an account or approves a contact.
+if(($cap['instance']??'')===($core->config['instance_id']??null)){
+    $result=null;$guided=null;
+    try{
+        $guided=$core->guidedInvitation($cap);
+        if($_SERVER['REQUEST_METHOD']==='POST'&&($_POST['action']??'')==='guided_approve'){
+            mkCsrf();
+            $result=$core->approveGuidedInvitation($cap,(string)($_POST['child']??''),(string)($_POST['new_name']??''));
+            unset($_SESSION['pending_cap']);$cap=null;
+        }
+    }catch(RuntimeException $e){$error=$e->getMessage();}catch(Throwable){$error=$t('Could not complete the request.','Anfrage konnte nicht abgeschlossen werden.');}
+    mkHead($t('A friend wants to say hello','Eine Freundschaftsanfrage'));
+    if($error)echo '<p class="error" role="alert">'.mkh($error).'</p>';
+    if($result){
+        echo '<section class="card"><h2>'.mkh($t('All set!','Geschafft!')).'</h2>';
+        if(!empty($result['setup_token'])){
+            $url=rtrim($core->config['base_url'],'/').'/chat.php?enroll='.rawurlencode($result['setup_token']);
+            echo '<p>'.mkh($t('Open this link on your child’s device to finish setup. The friendship will connect automatically.','Öffne diesen Link auf dem Gerät deines Kindes. Nach der Einrichtung wird die Freundschaft automatisch verbunden.')).'</p><p><a href="'.mkh($url).'">'.mkh($t('Open Mantis on this device','Mantis auf diesem Gerät öffnen')).'</a></p><div id="invite-setup-qr" data-url="'.mkh($url).'"></div><script src="assets/vendor/qrcode.js?v=5" defer></script><script src="assets/js/invite-setup.js" defer></script>';
+        }else echo '<p>'.mkh($t('The children can now chat.','Die Kinder können jetzt miteinander chatten.')).'</p>';
+        echo '</section>';
+    }elseif($guided){
+        echo '<section class="card"><h2>'.mkh($t('A little hello for your family','Ein kleines Hallo für deine Familie')).'</h2><p>'.mkh($guided['inviter_name'].' · '.$t('invites your family','lädt eure Familie ein')).'</p><p>'.mkh($t('An invitation for ','Eine Einladung für ').$guided['email']).'</p><p>'.mkh($t('Choose your child or create a profile, then approve this friendship.','Wähle dein Kind aus oder erstelle ein Profil und bestätige die Freundschaft.')).'</p><form method="post">'.mkForm().'<input type="hidden" name="action" value="guided_approve"><label>'.mkh($t('Your child','Dein Kind')).'<select name="child"><option value="">'.mkh($t('Create a child profile','Kinderprofil erstellen')).'</option>';
+        foreach($guided['children'] as $c)echo '<option value="'.mkh($c['id']).'">'.mkh($c['display_name']).'</option>';
+        echo '</select></label><label>'.mkh($t('Name for a new profile','Name für ein neues Profil')).'<input name="new_name" maxlength="40"></label><button>'.mkh($t('Approve friendship','Freundschaft bestätigen')).'</button></form><label>'.mkh($t('Already on another Mantis core? Core URL (coming soon)','Nutzt ihr bereits eine andere Mantis-Instanz? URL der Instanz (kommt bald)')).'<input type="url" disabled placeholder="https://…"></label></section>';
+    }
+    echo mkFooter().'</main></body></html>';exit;
+}
 $parent=isset($_SESSION['parent_id'])?$core->q('SELECT * FROM parents WHERE id=?',[(int)$_SESSION['parent_id']])->fetch():false;
 if($_SERVER['REQUEST_METHOD']==='POST'){
     try{mkCsrf();$action=(string)($_POST['action']??'');
@@ -31,6 +59,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
             elseif($action==='approve_contact'){$core->approveContactRequest((int)$parent['id'],(string)($_POST['request_id']??''));$notice=$t('Connection approved.','Kontakt freigegeben.');}
             elseif($action==='decline_contact'){$core->declineContactRequest((int)$parent['id'],(string)($_POST['request_id']??''));$notice=$t('Request declined.','Anfrage abgelehnt.');}
             elseif($action==='invite'){$core->invite((int)$parent['id'],(string)($_POST['child']??''),(string)($_POST['email']??''));$notice=$t('Invitation sent. Creating it approves the connection for your child.','Einladung gesendet. Damit stimmst du dem Kontakt für dein Kind zu.');}
+            elseif($action==='approve_child_invite'){$core->approveChildInvite((int)$parent['id'],(string)($_POST['request_id']??''));$notice=$t('Invitation approved and sent.','Einladung bestätigt und gesendet.');}
             elseif($action==='accept'){if(!$cap)throw new RuntimeException('Invitation not found.');$core->accept((int)$parent['id'],(string)($_POST['child']??''),$cap);unset($_SESSION['pending_cap']);$cap=null;$notice=$t('Connection approved.','Kontakt freigegeben.');}
             elseif($action==='revoke'){$core->revoke((int)$parent['id'],(string)($_POST['child']??''),(string)($_POST['peer']??''));$notice=$t('Contact revoked. Existing local history remains on the devices.','Kontakt widerrufen. Vorhandener lokaler Verlauf bleibt auf den Geräten.');}
             else throw new RuntimeException('Unknown action.');
@@ -49,6 +78,8 @@ if(!$parent){
     echo '<section class="card"><p>'.mkh($parent['email']).'</p><p>Instance ID: <code>'.mkh($core->config['instance_id']).'</code></p><p>'.mkh($t('History is only on the child’s device. Parent controls cannot read it.','Der Verlauf liegt nur auf dem Gerät des Kindes. Die Elternverwaltung kann ihn nicht lesen.')).'</p><form method="post">'.mkForm().'<input type="hidden" name="action" value="logout"><button>'.mkh($t('Sign out','Abmelden')).'</button></form></section>';
     unset($_SESSION['enroll_code']);
     $children=$core->q('SELECT * FROM children WHERE parent_id=?',[(int)$parent['id']])->fetchAll();
+    $childInvites=$core->q('SELECT r.*,c.display_name FROM child_invite_requests r JOIN children c ON c.id=r.child_id WHERE c.parent_id=? AND r.status=? AND r.expires>?',[(int)$parent['id'],'pending',time()])->fetchAll();
+    foreach($childInvites as $request){echo '<section class="card"><h2>'.mkh($t('Approve an invitation','Einladung bestätigen')).'</h2><p>'.mkh($request['display_name'].' → '.$request['email']).'</p><form method="post">'.mkForm().'<input type="hidden" name="action" value="approve_child_invite"><input type="hidden" name="request_id" value="'.mkh($request['id']).'"><button>'.mkh($t('Approve and send invitation','Einladung bestätigen und senden')).'</button></form></section>';}
     $incoming=$core->q('SELECT r.*,c.display_name AS own_name FROM contact_requests r JOIN children c ON c.id=r.owner WHERE c.parent_id=? AND r.direction=? AND r.status=? AND r.expires>?',[(int)$parent['id'],'in','pending',time()])->fetchAll();
     if($incoming){echo '<section class="card"><h2>'.mkh($t('Friend requests','Kontaktanfragen')).'</h2><p>'.mkh($t('Review requests from other families. Approving lets the selected children exchange encrypted messages.','Prüfe Anfragen anderer Familien. Nach der Freigabe können die ausgewählten Kinder verschlüsselte Nachrichten austauschen.')).'</p>';foreach($incoming as $req){$profile=json_decode($req['profile'],true);echo '<p>'.mkh(($profile['display_name']??$t('A child','Ein Kind')).' → '.$req['own_name']).'</p><form method="post">'.mkForm().'<input type="hidden" name="request_id" value="'.mkh($req['id']).'"><button name="action" value="approve_contact">'.mkh($t('Approve friendship','Kontakt bestätigen')).'</button> <button name="action" value="decline_contact">'.mkh($t('Decline','Ablehnen')).'</button></form>';}echo '</section>';}
     if($cap&&$parent['email']===$cap['email']){echo '<section class="card"><h2>'.mkh($t('Approve connection','Kontakt freigeben')).'</h2><p>'.mkh($t('Choose which of your children should connect with the child whose parent sent this invitation.','Wähle aus, welches deiner Kinder sich mit dem Kind der einladenden Eltern verbinden soll.')).'</p><form method="post">'.mkForm().'<input type="hidden" name="action" value="accept"><label>'.mkh($t('Child','Kind')).'<select name="child" required>';foreach($children as $c)if($c['device_hash'])echo '<option value="'.mkh($c['id']).'">'.mkh($c['display_name']).'</option>';echo '</select></label><button>'.mkh($t('Approve this contact','Diesen Kontakt freigeben')).'</button></form></section>';}

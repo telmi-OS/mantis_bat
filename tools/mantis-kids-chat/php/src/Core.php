@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS nonces(nonce TEXT PRIMARY KEY,expires INTEGER);
 CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY,n INTEGER,expires INTEGER);
 CREATE TABLE IF NOT EXISTS setup_attempts(child_id TEXT NOT NULL, attempt TEXT NOT NULL, PRIMARY KEY(child_id,attempt));
 CREATE TABLE IF NOT EXISTS peers(id TEXT PRIMARY KEY,data TEXT,expires INTEGER);
+CREATE TABLE IF NOT EXISTS child_invite_requests(id TEXT PRIMARY KEY,child_id TEXT NOT NULL,email TEXT NOT NULL,status TEXT NOT NULL,expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS guided_pairings(invite_id TEXT PRIMARY KEY,owner TEXT NOT NULL,child_id TEXT NOT NULL,expires INTEGER NOT NULL,owner_box TEXT NOT NULL,owner_sign TEXT NOT NULL);
 SQL);
         $columns=$this->q('PRAGMA table_info(invitations)')->fetchAll();
         if(!in_array('accepted_peer',array_column($columns,'name'),true))$this->db->exec('ALTER TABLE invitations ADD COLUMN accepted_peer TEXT');
@@ -184,6 +186,8 @@ SQL);
             $this->q('DELETE FROM invitations WHERE owner=? OR accepted_peer=?',[$id,$id]);
             $this->q('DELETE FROM tokens WHERE child_id=?',[$id]);
             $this->q('DELETE FROM setup_attempts WHERE child_id=?',[$id]);
+            $this->q('DELETE FROM child_invite_requests WHERE child_id=?',[$id]);
+            $this->q('DELETE FROM guided_pairings WHERE child_id=? OR owner=?',[$id,$id]);
             $this->q('DELETE FROM children WHERE id=? AND parent_id=?',[$id,$parent]);
         });
     }
@@ -207,6 +211,7 @@ SQL);
                         }
                         $this->q('INSERT INTO setup_attempts(child_id,attempt) VALUES(?,?)',[$child['id'],$attempt]);
                         $this->q('UPDATE children SET box_public_key=?,sign_public_key=?,device_hash=? WHERE id=?',[$p['box_public_key'],$p['sign_public_key'],hash('sha256',$token),$child['id']]);
+                        $this->completeGuidedPairings($child['id']);
                     }
                     return ['device_token'=>$token,'user'=>['id'=>$child['id'],'display_name'=>$child['display_name']],'instance_id'=>$this->config['instance_id']];
                 }
@@ -219,6 +224,23 @@ SQL);
                 }else{
                     if(!empty($child['device_hash']))throw new RuntimeException('A device is already enrolled.');
                     $this->q('UPDATE children SET box_public_key=?,sign_public_key=?,device_hash=? WHERE id=?',[$p['box_public_key'],$p['sign_public_key'],hash('sha256',$token),$child['id']]);
+                    $this->q('UPDATE tokens SET used=1,retry_hash=? WHERE hash=?',[hash('sha256',$secret),$t['hash']]);
+                }
+                return ['device_token'=>$token,'user'=>['id'=>$child['id'],'display_name'=>$child['display_name']],'instance_id'=>$this->config['instance_id']];
+            });
+        }
+        $guided=$this->q('SELECT * FROM tokens WHERE hash=? AND kind=? AND expires>?',[hash('sha256',$supplied),'guided_enroll',time()])->fetch();
+        if($guided){
+            $secret=(string)($p['retry_secret']??'');if(!preg_match('/\A[a-f0-9]{64}\z/D',$secret))throw new RuntimeException('Invalid setup request.');
+            return $this->transaction(function()use($p,$guided,$secret){
+                $t=$this->q('SELECT * FROM tokens WHERE hash=? AND kind=? AND expires>?',[$guided['hash'],'guided_enroll',time()])->fetch();if(!$t)throw new RuntimeException('Setup link expired or already used.');
+                $child=$this->q('SELECT * FROM children WHERE id=?',[$t['child_id']])->fetch();if(!$child)throw new RuntimeException('Child unavailable.');
+                $token=hash_hmac('sha256',"mantis-guided-enrollment-v1\n".$t['hash']."\n".$child['id']."\n".$p['box_public_key']."\n".$p['sign_public_key'],hex2bin($secret));
+                if((int)$t['used']){if(empty($t['retry_hash'])||!hash_equals($t['retry_hash'],hash('sha256',$secret))||!hash_equals((string)$child['device_hash'],hash('sha256',$token))||$child['box_public_key']!==$p['box_public_key']||$child['sign_public_key']!==$p['sign_public_key'])throw new RuntimeException('Setup link expired or already used.');}
+                else {
+                    if(!empty($child['device_hash']))throw new RuntimeException('A device is already enrolled.');
+                    $this->q('UPDATE children SET box_public_key=?,sign_public_key=?,device_hash=? WHERE id=?',[$p['box_public_key'],$p['sign_public_key'],hash('sha256',$token),$child['id']]);
+                    $this->completeGuidedPairings($child['id']);
                     $this->q('UPDATE tokens SET used=1,retry_hash=? WHERE hash=?',[hash('sha256',$secret),$t['hash']]);
                 }
                 return ['device_token'=>$token,'user'=>['id'=>$child['id'],'display_name'=>$child['display_name']],'instance_id'=>$this->config['instance_id']];
@@ -241,6 +263,49 @@ SQL);
         $a=$this->owned($parent,$owner);$b=$this->owned($parent,$peer);
         if(empty($a['device_hash'])||empty($b['device_hash']))throw new RuntimeException('Set up both children’s devices first.');
         $this->transaction(function()use($a,$b){$this->pair($a['id'],$this->profile($b));$this->pair($b['id'],$this->profile($a));});
+    }
+    private function completeGuidedPairings(string $childId):void {
+        $child=$this->q('SELECT * FROM children WHERE id=?',[$childId])->fetch();
+        foreach($this->q('SELECT * FROM guided_pairings WHERE child_id=? AND expires>?',[$childId,time()])->fetchAll() as $pair){
+            $owner=$this->q('SELECT * FROM children WHERE id=?',[$pair['owner']])->fetch();
+            if($owner&&!empty($owner['device_hash'])&&hash_equals($pair['owner_box'],$owner['box_public_key'])&&hash_equals($pair['owner_sign'],$owner['sign_public_key'])){$this->pair($childId,$this->profile($owner));$this->pair($owner['id'],$this->profile($child));}
+            $this->q('DELETE FROM guided_pairings WHERE invite_id=?',[$pair['invite_id']]);
+        }
+    }
+    public function requestChildInvite(array $child,string $email,string $ip):void {
+        $email=self::email($email);$this->limit('child-invite:'.$child['id'],10,3600);
+        $parent=$this->q('SELECT email FROM parents WHERE id=?',[$child['parent_id']])->fetch();
+        if(!$parent)throw new RuntimeException('Parent account unavailable.');
+        $id=bin2hex(random_bytes(16));$this->q('INSERT INTO child_invite_requests VALUES(?,?,?,?,?)',[$id,$child['id'],$email,'pending',time()+604800]);
+        try{$this->loginMail($parent['email'],$ip);}catch(\Throwable $e){$this->q('DELETE FROM child_invite_requests WHERE id=?',[$id]);throw $e;}
+    }
+    public function approveChildInvite(int $parent,string $id):void {
+        $r=$this->transaction(function()use($id,$parent){$r=$this->q('SELECT r.* FROM child_invite_requests r JOIN children c ON c.id=r.child_id WHERE r.id=? AND c.parent_id=? AND r.status=? AND r.expires>?',[$id,$parent,'pending',time()])->fetch();if(!$r)throw new RuntimeException('Request expired or unavailable.');$this->q('UPDATE child_invite_requests SET status=? WHERE id=?',['sending',$id]);return $r;});
+        try{$this->invite($parent,$r['child_id'],$r['email']);$this->q('UPDATE child_invite_requests SET status=? WHERE id=?',['approved',$id]);}catch(\Throwable $e){$this->q('UPDATE child_invite_requests SET status=? WHERE id=?',['pending',$id]);throw $e;}
+    }
+    private function validGuidedInvitation(array $cap):array {
+        if(($cap['instance']??'')!==$this->config['instance_id'])throw new RuntimeException('Invitation belongs to another instance.');
+        $id=(string)($cap['invite']??'');$token=(string)($cap['token']??'');$email=self::email((string)($cap['email']??''));
+        $r=$this->q('SELECT i.*,c.display_name AS inviter_name,c.device_hash FROM invitations i JOIN children c ON c.id=i.owner WHERE i.id=? AND i.email=? AND i.used=0 AND i.expires>?',[$id,$email,time()])->fetch();
+        if(!$r||empty($r['device_hash'])||!hash_equals($r['token_hash'],hash('sha256',$token)))throw new RuntimeException('Invitation expired or unavailable.');
+        return $r;
+    }
+    public function guidedInvitation(array $cap):array {
+        $r=$this->validGuidedInvitation($cap);$children=$this->q('SELECT c.id,c.display_name,c.device_hash FROM children c JOIN parents p ON p.id=c.parent_id WHERE p.email=? ORDER BY c.display_name',[$r['email']])->fetchAll();
+        return ['email'=>$r['email'],'inviter_name'=>$r['inviter_name'],'children'=>$children];
+    }
+    public function approveGuidedInvitation(array $cap,string $childId,string $newName):array {
+        return $this->transaction(function()use($cap,$childId,$newName){
+            $r=$this->validGuidedInvitation($cap);
+            $this->q('INSERT OR IGNORE INTO parents(email) VALUES(?)',[$r['email']]);$parent=(int)$this->q('SELECT id FROM parents WHERE email=?',[$r['email']])->fetchColumn();
+            if($childId===''){$childId=$this->createChild($parent,$newName);}else{$this->owned($parent,$childId);}
+            if($childId===$r['owner'])throw new RuntimeException('Choose another child.');
+            $child=$this->owned($parent,$childId);$owner=$this->q('SELECT * FROM children WHERE id=?',[$r['owner']])->fetch();
+            if(!empty($child['device_hash'])){$this->pair($childId,$this->profile($owner));$this->pair($r['owner'],$this->profile($child));$token=null;}
+            else{$token=$this->issueToken('guided_enroll',$r['email'],$childId,604800);$this->q('INSERT INTO guided_pairings VALUES(?,?,?,?,?,?)',[$r['id'],$r['owner'],$childId,time()+604800,$owner['box_public_key'],$owner['sign_public_key']]);}
+            $this->q('UPDATE invitations SET used=1,accepted_peer=? WHERE id=?',[$childId,$r['id']]);
+            return ['child_id'=>$childId,'setup_token'=>$token];
+        });
     }
     public function invite(int $parent,string $child,string $email):string {
         $c=$this->owned($parent,$child);if(empty($c['device_hash']))throw new RuntimeException('Enroll this child’s device first.');$email=self::email($email);$this->limit('invites:'.$parent,15,86400);$id=bin2hex(random_bytes(16));$token=self::random();$expires=time()+604800;
@@ -330,6 +395,6 @@ SQL);
         return ['sent'=>$sent,'failed'=>$failed];
     }
     public function cleanup():void {
-        $this->transaction(function(){$expired=$this->q('SELECT * FROM envelopes WHERE expires_at<=?',[time()])->fetchAll();foreach($expired as $m){$this->receipt($m,'expired');$inst=explode('-',$m['sender'])[0];if($inst!==$this->config['instance_id'])$this->queueEvent($inst,['type'=>'receipt','id'=>$m['id'],'sender'=>$m['sender'],'recipient'=>$m['recipient'],'status'=>'expired']);}$this->q('DELETE FROM envelopes WHERE expires_at<=?',[time()]);foreach(['receipts'=>'expires_at','events'=>'expires_at','tokens'=>'expires','invitations'=>'expires','contact_requests'=>'expires','nonces'=>'expires','limits'=>'expires','peers'=>'expires'] as $table=>$field)$this->q("DELETE FROM $table WHERE $field<=?",[time()]);});
+        $this->transaction(function(){$expired=$this->q('SELECT * FROM envelopes WHERE expires_at<=?',[time()])->fetchAll();foreach($expired as $m){$this->receipt($m,'expired');$inst=explode('-',$m['sender'])[0];if($inst!==$this->config['instance_id'])$this->queueEvent($inst,['type'=>'receipt','id'=>$m['id'],'sender'=>$m['sender'],'recipient'=>$m['recipient'],'status'=>'expired']);}$this->q('DELETE FROM envelopes WHERE expires_at<=?',[time()]);foreach(['receipts'=>'expires_at','events'=>'expires_at','tokens'=>'expires','invitations'=>'expires','contact_requests'=>'expires','child_invite_requests'=>'expires','guided_pairings'=>'expires','nonces'=>'expires','limits'=>'expires','peers'=>'expires'] as $table=>$field)$this->q("DELETE FROM $table WHERE $field<=?",[time()]);});
     }
 }

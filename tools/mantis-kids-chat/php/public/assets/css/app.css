@@ -2,6 +2,8 @@
 
 #chat-qr svg { display: block; width: min(100%, 220px); height: auto; margin: .75rem auto; background: white; border-radius: 12px; }
 #install-guide button { margin: .5rem 0; }
+.sidebar-title button.quiet-link{background:transparent;padding:.35rem;color:var(--color-accent);font-size:.75rem;min-height:44px}
+.voice-play{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;background:var(--color-surface);color:var(--color-accent);font-size:1rem}
 
 .message-failure{max-width:100%;margin:.5rem 0 0;padding:.45rem .55rem;border-radius:.5rem;background:rgb(0 0 0 / 6%);font:500 .68rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;}
 
