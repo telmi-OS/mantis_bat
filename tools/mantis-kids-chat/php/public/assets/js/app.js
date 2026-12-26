@@ -255,12 +255,35 @@
   window.addEventListener('online',()=>{if(unlocked){setConnection('connecting');sync();}});window.addEventListener('offline',()=>{if(unlocked)setConnection('offline');});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(recorder?.state==='recording')recorder.stop();}else if(unlocked){sync();if(selected)openConversation(selected);hiddenAt=0;}});
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('install-button').hidden=false;$('welcome-install').hidden=false;});$('install-button').addEventListener('click',async()=>{if(installPrompt){await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('install-button').hidden=true;}});$('welcome-install').addEventListener('click',()=>$('install-button').click());window.addEventListener('appinstalled',()=>notice('installDone'));
-  // The visual viewport shrinks when the on-screen keyboard opens, including in installed apps.
-  if(window.visualViewport){
-    const fitChat=()=>{const viewport=window.visualViewport;document.documentElement.style.setProperty('--chat-viewport-height',viewport.height+'px');document.documentElement.style.setProperty('--chat-viewport-top',viewport.offsetTop+'px');};
-    window.visualViewport.addEventListener('resize',fitChat);
-    window.visualViewport.addEventListener('scroll',fitChat);
-    window.addEventListener('orientationchange',()=>setTimeout(fitChat,250));
+  // Safari can pan the visual viewport as well as resize it during keyboard animation.
+  const viewport=window.visualViewport;
+  if(viewport){
+    const app=$('chat-app'), log=$('messages');
+    let settle;
+    function fitChat(){
+      // Let the browser handle deliberate pinch zoom and temporary invalid sizes.
+      if(Math.abs(viewport.scale-1)>.01 || viewport.height<1)return;
+      const height=Math.round(viewport.height);
+      const top=Math.max(0,Math.min(Math.round(viewport.offsetTop),window.innerHeight-height));
+      const resized=app.style.getPropertyValue('--chat-viewport-height')!==height+'px';
+      if(!resized && app.style.getPropertyValue('--chat-viewport-top')===top+'px')return;
+      const atEnd=resized && log.clientHeight>0 && log.scrollHeight-log.scrollTop-log.clientHeight<48;
+      app.style.setProperty('--chat-viewport-height',height+'px');
+      app.style.setProperty('--chat-viewport-top',top+'px');
+      if(atEnd)log.scrollTop=log.scrollHeight;
+    }
+    function settleFit(){
+      fitChat();
+      clearTimeout(settle);
+      settle=setTimeout(fitChat,400);
+    }
+    viewport.addEventListener('resize',fitChat);
+    viewport.addEventListener('scroll',fitChat);
+    window.addEventListener('resize',fitChat);
+    window.addEventListener('orientationchange',settleFit);
+    window.addEventListener('pageshow',settleFit);
+    app.addEventListener('focusin',settleFit);
+    app.addEventListener('focusout',settleFit);
     fitChat();
   }
   bootstrap();

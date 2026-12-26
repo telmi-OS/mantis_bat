@@ -1,10 +1,10 @@
 'use strict';
 // Separate caches for Hades instances, which can share the same origin.
 const CACHE_PREFIX = 'mantis-kids-shell-' + encodeURIComponent(new URL(self.registration.scope).pathname) + '-v';
-const CACHE = CACHE_PREFIX + '7';
+const CACHE = CACHE_PREFIX + '8';
 const STATIC = [
-  './chat.php', './manifest.webmanifest', './assets/js/preferences.js?v=5', './assets/js/app.js?v=6',
-  './assets/css/tokens.css?v=5', './assets/css/app.css?v=6', './assets/themes/mantis.css?v=5', './assets/themes/ocean.css?v=5',
+  './chat.php', './manifest.webmanifest', './assets/js/preferences.js?v=5', './assets/js/app.js?v=7',
+  './assets/css/tokens.css?v=5', './assets/css/app.css?v=7', './assets/themes/mantis.css?v=5', './assets/themes/ocean.css?v=5',
   './assets/vendor/sodium.js?v=5', './assets/vendor/qrcode.js?v=5', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png', './assets/icons/favicon.png', './assets/icons/maskable-512.png', './assets/icons/mascot.png'
 ];
