@@ -134,7 +134,7 @@
       const headers={Accept:'application/json'};if(vault?.device_token){headers.Authorization='Bearer '+vault.device_token;headers['X-Mantis-Key']=vault.device_token;}
       if(data!==null) headers['Content-Type']='application/json';
       const response=await fetch('api.php?action='+encodeURIComponent(action),{method:data===null?'GET':'POST',headers,body:data===null?undefined:JSON.stringify(data),cache:'no-store',credentials:'omit',signal:controller.signal,redirect:'error'});
-      const result=await response.json();if(!response.ok||!result.ok){const error=new Error(result.error||'Request failed');error.status=response.status;throw error;} return result;
+      const result=await response.json();if(!response.ok||!result.ok){const error=new Error(result.error||'Request failed');error.status=response.status;error.response=result;throw error;} return result;
     } finally {clearTimeout(timeout);}
   }
   function validKey(value,length) {try{return typeof value==='string'&&unb64(value).length===length;}catch(_){return false;} }
@@ -164,6 +164,7 @@
     for(const m of entries){const date=new Date(m.created_at*1000);const dateKey=date.toLocaleDateString(lang);if(dateKey!==lastDate){const divider=document.createElement('div');divider.className='day-divider';divider.textContent=date.toDateString()===new Date().toDateString()?t('today'):date.toLocaleDateString(lang,{day:'numeric',month:'long'});host.append(divider);lastDate=dateKey;}
       const bubble=document.createElement('article');bubble.className='message'+(m.outgoing?' outgoing':'');bubble.dataset.id=m.id;
       if(m.kind==='voice'){const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.setAttribute('aria-label',t('voiceNote'));const url=URL.createObjectURL(new Blob([fromBase64(m.audio.data)],{type:m.audio.mime}));mediaUrls.add(url);audio.src=url;bubble.append(audio);}else{const body=document.createElement('div');body.textContent=m.text;bubble.append(body);}
+      if(m.failure){const failure=document.createElement('pre');failure.className='message-failure';failure.textContent='HTTP '+(m.failure.status||'?')+'\n'+JSON.stringify(m.failure.response,null,2);bubble.append(failure);}
       const meta=document.createElement('span');meta.className='message-meta';const time=document.createElement('time');time.dateTime=date.toISOString();time.textContent=date.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'});meta.append(time);if(m.outgoing){const status=document.createElement('span');const key=m.status==='queued'?'queued':m.status==='delivered'?'delivered':m.status==='expired'?'expired':m.status==='revoked'?'revoked':m.status==='failed'?'failed':'accepted';status.textContent=t(key);meta.append(status);}bubble.append(meta);host.append(bubble);
     }
     if(nearBottom)host.scrollTop=host.scrollHeight;
@@ -217,13 +218,14 @@
   }
   async function flushOutbox(epoch){
     for(const entry of [...outbox.values()].sort((a,b)=>a.created_at-b.created_at)){
-      if(epoch!==sessionEpoch||!unlocked)return;let status;
+      if(epoch!==sessionEpoch||!unlocked)return;let status,failure=null;
       if(entry.wire.expires_at<=now())status='expired';else if(!activeContact(entry.wire.to))status='revoked';else{
         try{const response=await api('send',entry.wire);status=response.status||'queued';}
-        catch(error){if(!navigator.onLine||!error.status||error.status>=500||error.status===429)throw error;status=error.status===403||error.status===404?'revoked':'failed';}
+        catch(error){if(!navigator.onLine||!error.status||error.status>=500||error.status===429)throw error;status=error.status===403||error.status===404?'revoked':'failed';failure={status:error.status,response:error.response||{ok:false,error:error.message}};}
       }
       if(epoch!==sessionEpoch||!unlocked)return;
-      await serialized(async()=>{const ops=[{store:'outbox',delete:true,id:entry.id}];const m=messages.get(entry.id);if(m){m.status=status==='queued'?'accepted':status;ops.push({store:'messages',value:await encryptLocal(m.id,m)});}await commit(ops);outbox.delete(entry.id);});
+      await serialized(async()=>{const ops=[{store:'outbox',delete:true,id:entry.id}];const m=messages.get(entry.id);if(m){m.status=status==='queued'?'accepted':status;if(failure)m.failure=failure;else delete m.failure;ops.push({store:'messages',value:await encryptLocal(m.id,m)});}await commit(ops);outbox.delete(entry.id);});
+      if(failure)render();
     }
   }
   function validAudio(audio){return audio&&typeof audio.mime==='string'&&/^audio\/(webm|mp4|ogg|wav)(;codecs=[a-zA-Z0-9,.-]+)?$/.test(audio.mime)&&typeof audio.data==='string'&&audio.data.length<MAX_AUDIO*1.4&&fromBase64(audio.data).length<=MAX_AUDIO;}
