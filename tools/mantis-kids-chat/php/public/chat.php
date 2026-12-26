@@ -22,10 +22,10 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
   <link rel="stylesheet" href="assets/themes/mantis.css?v=5">
   <link rel="stylesheet" href="assets/themes/ocean.css?v=5">
   <link rel="stylesheet" href="assets/css/app.css?v=7">
-  <script src="assets/js/preferences.js?v=5"></script>
+  <script src="assets/js/preferences.js?v=6"></script>
   <script src="assets/vendor/sodium.js?v=5" defer></script>
   <script src="assets/vendor/qrcode.js?v=5" defer></script>
-  <script src="assets/js/app.js?v=7" defer></script>
+  <script src="assets/js/app.js?v=8" defer></script>
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -41,6 +41,7 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
           <p class="field-help" data-i18n="unlockHelp">This unlocks the chats saved on this device.</p>
           <button type="submit" class="primary wide" data-i18n="unlock">Unlock my chats</button>
           <p class="field-help" data-i18n="forgotWarning">Forgot it? Your parent can reconnect the account, but cannot recover the chats or keys on this device.</p>
+          <button type="button" class="quiet danger" data-reset-local data-i18n="deleteLocal">Delete local profile</button>
         </form>
         <div id="install-guide" class="notice" hidden><strong data-i18n="installTitle">Make Mantis your app</strong><p data-i18n="installFirst">Install Mantis before connecting your device, then open it from your home screen.</p><button id="welcome-install" type="button" class="secondary" hidden data-i18n="install">Install app</button><p data-i18n="installHelp">On iPhone: Share → Add to Home Screen.</p></div>
         <details class="notice"><summary data-i18n="shareChat">Open Mantis on another device</summary><p data-i18n="scanChat">Scan to open this chat on another device.</p><div id="chat-qr" aria-label="QR code"></div></details>
@@ -97,7 +98,18 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
     </main>
   </div>
 
-  <dialog id="settings-dialog"><form method="dialog" class="dialog-header"><h2 data-i18n="settings">Your space</h2><button class="icon-button" aria-label="Close">×</button></form><div class="dialog-body"><label for="profile-name" data-i18n="displayName">Your display name</label><input id="profile-name" maxlength="50" autocomplete="nickname"><label for="profile-photo" data-i18n="profilePhoto">Your picture</label><input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp"><p class="field-help" data-i18n="profilePrivacy">Only paired friends can see your name and picture.</p><button id="save-profile" class="primary" type="button" data-i18n="saveProfile">Save profile</button><hr><label for="language-select" data-i18n="language">Language</label><select id="language-select"><option value="en">English</option><option value="de">Deutsch</option></select><label for="theme-select" data-i18n="theme">Look & feel</label><select id="theme-select"><option value="mantis">Mantis</option><option value="ocean">Ocean</option></select><button id="install-button" class="secondary wide" type="button" data-i18n="install" hidden>Install app</button><p class="field-help" data-i18n="installHelp">On iPhone: Share → Add to Home Screen. Keep the app open to receive messages; it catches up when you return.</p><p class="field-help" data-i18n="storageWarning">Clearing browser data or removing this app can erase your chats. Parent account recovery cannot bring them back.</p><a href="parent.php" data-i18n="parentControls">Parent controls</a><p class="legal">Mantis Kids Chat · teleport AI Solutions Ltd<br><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer">Powered by telmi OS · <span data-i18n="legal">Legal & privacy</span></a></p></div></dialog>
+  <dialog id="settings-dialog"><form method="dialog" class="dialog-header"><h2 data-i18n="settings">Your space</h2><button class="icon-button" aria-label="Close">×</button></form><div class="dialog-body"><label for="profile-name" data-i18n="displayName">Your display name</label><input id="profile-name" maxlength="50" autocomplete="nickname"><label for="profile-photo" data-i18n="profilePhoto">Your picture</label><input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp"><p class="field-help" data-i18n="profilePrivacy">Only paired friends can see your name and picture.</p><button id="save-profile" class="primary" type="button" data-i18n="saveProfile">Save profile</button><hr><label for="language-select" data-i18n="language">Language</label><select id="language-select"><option value="en">English</option><option value="de">Deutsch</option></select><label for="theme-select" data-i18n="theme">Look & feel</label><select id="theme-select"><option value="mantis">Mantis</option><option value="ocean">Ocean</option></select><button id="install-button" class="secondary wide" type="button" data-i18n="install" hidden>Install app</button><p class="field-help" data-i18n="installHelp">On iPhone: Share → Add to Home Screen. Keep the app open to receive messages; it catches up when you return.</p><p class="field-help" data-i18n="storageWarning">Clearing browser data or removing this app can erase your chats. Parent account recovery cannot bring them back.</p><a href="parent.php" data-i18n="parentControls">Parent controls</a><hr><button type="button" class="quiet danger" data-reset-local data-i18n="deleteLocal">Delete local profile</button><p class="legal">Mantis Kids Chat · teleport AI Solutions Ltd<br><a href="https://teleport-ai.com" target="_blank" rel="noopener noreferrer">Powered by telmi OS · <span data-i18n="legal">Legal & privacy</span></a></p></div></dialog>
   <dialog id="verify-dialog"><form method="dialog" class="dialog-header"><h2 data-i18n="verify">Verify contact</h2><button class="icon-button" aria-label="Close">×</button></form><div class="dialog-body"><p data-i18n="verifyHelp">Compare this code with your friend's device in person or through your parents. Both devices must show the same code.</p><code id="safety-code" class="safety-code"></code><p class="field-help" data-i18n="verifyNote">The code checks the keys used for this friendship. A changed key needs a new parent-approved pairing.</p><button id="mark-verified" class="primary wide" type="button" data-i18n="markVerified">We compared the code</button></div></dialog>
+  <dialog id="reset-local-dialog" aria-labelledby="reset-local-title">
+    <div class="dialog-body">
+      <h2 id="reset-local-title" data-i18n="deleteLocal">Delete local profile</h2>
+      <p data-i18n="deleteLocalHelp">This erases your profile and saved chats from this browser. You’ll need a parent approval code to set up chat again.</p>
+      <p id="reset-local-status" class="field-help" role="status" hidden></p>
+      <form method="dialog">
+        <button id="reset-local-cancel" class="secondary" autofocus data-i18n="cancelDeleteLocal">Cancel</button>
+        <button id="reset-local-confirm" type="button" class="quiet danger" data-i18n="confirmDeleteLocal">Delete profile and chats</button>
+      </form>
+    </div>
+  </dialog>
 </body>
 </html>

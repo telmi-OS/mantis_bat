@@ -13,6 +13,9 @@
   const MAX_AUDIO = 750000;
   const MAX_CIPHER = 1536 * 1024;
   const WEEK = 604800;
+  const chatScope = new URL('./', location.href);
+  const databaseName = 'mantis-kids-chat:' + chatScope.origin + chatScope.pathname;
+  const preferencePrefix = databaseName + ':';
   const utf8 = new TextEncoder();
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let lang = document.documentElement.lang;
@@ -21,6 +24,25 @@
   Object.assign(WORDS.en, {introEyebrow:'SMALL CHATS, THOUGHTFUL DETAILS',introTitle:'Made for their world.',introLead:'A little more peace of mind, with plenty of room to be themselves.',introFriendsTitle:'Friends, with a grown-up’s OK',introFriends:'Parents approve contacts and can remove them whenever needed.',introPrivateTitle:'Conversations between friends',introPrivate:'Messages are encrypted on the device before they travel. Chat history stays on the child’s device.',introProfileTitle:'A little bit of them',introProfile:'A name and picture make it feel like theirs. They are shared with approved contacts.',introParentEyebrow:'GROWN-UPS, THIS PART IS FOR YOU',introParentTitle:'Let’s make room for a little hello.',introParent:'Sign in with your email, create a child’s profile, and get their device ready together.'});
   Object.assign(WORDS.de, {introEyebrow:'KLEINE CHATS, LIEBEVOLL GEMACHT',introTitle:'Für ihre Welt gemacht.',introLead:'Ein gutes Gefühl für Eltern und viel Platz für Kinder, sie selbst zu sein.',introFriendsTitle:'Freunde mit dem OK der Eltern',introFriends:'Eltern bestätigen Kontakte und können sie jederzeit wieder entfernen.',introPrivateTitle:'Gespräche unter Freunden',introPrivate:'Nachrichten werden vor dem Senden auf dem Gerät verschlüsselt. Der Verlauf bleibt auf dem Gerät des Kindes.',introProfileTitle:'Ein kleines Stück von ihnen',introProfile:'Mit Namen und Bild wird der Chat persönlich. Beides wird mit bestätigten Kontakten geteilt.',introParentEyebrow:'LIEBE ELTERN, DIESER TEIL IST FÜR EUCH',introParentTitle:'Machen wir Platz für ein kleines Hallo.',introParent:'Melde dich mit deiner E-Mail-Adresse an, erstelle ein Kinderprofil und richtet das Gerät gemeinsam ein.'});
   let pendingEnrollment = new URL(location.href).searchParams.get('enroll');
+  let resettingLocal = false;
+  Object.assign(WORDS.en, {
+    deleteLocal: 'Delete local profile',
+    deleteLocalHelp: 'This erases your profile and saved chats from this browser. You’ll need a parent approval code to set up chat again.',
+    cancelDeleteLocal: 'Cancel',
+    confirmDeleteLocal: 'Delete profile and chats',
+    resetBusy: 'Deleting this profile…',
+    resetBlocked: 'Close Mantis in any other tabs or app windows. Deletion will continue automatically.',
+    resetFailed: 'Could not delete the local profile. Please try again.'
+  });
+  Object.assign(WORDS.de, {
+    deleteLocal: 'Lokales Profil löschen',
+    deleteLocalHelp: 'Dadurch werden dein Profil und deine gespeicherten Chats aus diesem Browser gelöscht. Zur erneuten Einrichtung brauchst du einen Freigabecode deiner Eltern.',
+    cancelDeleteLocal: 'Abbrechen',
+    confirmDeleteLocal: 'Profil und Chats löschen',
+    resetBusy: 'Das Profil wird gelöscht …',
+    resetBlocked: 'Schließe Mantis in anderen Tabs oder App-Fenstern. Das Löschen wird automatisch fortgesetzt.',
+    resetFailed: 'Das lokale Profil konnte nicht gelöscht werden. Bitte versuche es erneut.'
+  });
   let toastTimer, pollTimer, installPrompt, recorder, recordingStream, recordingTimer, voiceBlob, voiceUrl;
   const mediaUrls = new Set();
   const t = key => WORDS[lang]?.[key] || WORDS.en[key] || key;
@@ -41,17 +63,51 @@
     $('language-select').value=lang; $('theme-select').value=document.documentElement.dataset.theme;
     if(unlocked) render();
   }
-  function setLanguage(next) { lang=['en','de'].includes(next)?next:'en'; try{localStorage.setItem('mantis-language',lang);}catch(_){} translate(); }
+  function setLanguage(next) { lang=['en','de'].includes(next)?next:'en'; try{localStorage.setItem(preferencePrefix+'language',lang);}catch(_){} translate(); }
   function setConnection(key) { $('connection-status').textContent=t(key); $('connection-status').classList.toggle('offline',key==='offline'||key==='syncError'); }
   function requestId() { if(crypto.randomUUID) return crypto.randomUUID(); const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;return [...a].map((x,i)=>([4,6,8,10].includes(i)?'-':'')+x.toString(16).padStart(2,'0')).join(''); }
   function openDatabase() {
     return new Promise((resolve,reject)=>{
-      const name='mantis-kids-chat:'+location.origin+new URL('./',location.href).pathname;
-      const request=indexedDB.open(name,1);
+      const request=indexedDB.open(databaseName,1);
       request.onupgradeneeded=()=>{ for(const name of ['meta','messages','outbox']) request.result.createObjectStore(name,{keyPath:'id'}); };
-      request.onsuccess=()=>{const result=request.result;result.onversionchange=()=>result.close();resolve(result);};
+      request.onsuccess=()=>{
+        const result=request.result;
+        result.onversionchange=event=>{
+          result.close();
+          if(event.newVersion===null) location.replace(new URL('chat.php',chatScope));
+        };
+        resolve(result);
+      };
       request.onerror=()=>reject(request.error); request.onblocked=()=>reject(new Error('Storage is in use. Close another Mantis tab.'));
     });
+  }
+  function resetLocalProfile(){
+    const confirmButton=$('reset-local-confirm');
+    const status=$('reset-local-status');
+    confirmButton.disabled=true;
+    $('reset-local-cancel').disabled=true;
+    status.hidden=false;
+    status.textContent=t('resetBusy');
+    resettingLocal=true;
+    sessionEpoch++;
+    unlocked=false;
+    clearInterval(pollTimer);
+    stopAndDiscard();
+    db?.close();
+
+    const request=indexedDB.deleteDatabase(databaseName);
+    request.onblocked=()=>{status.textContent=t('resetBlocked');};
+    request.onerror=()=>{
+      status.textContent=t('resetFailed');
+      confirmButton.disabled=false;
+    };
+    request.onsuccess=()=>{
+      try{
+        localStorage.removeItem(preferencePrefix+'theme');
+        localStorage.removeItem(preferencePrefix+'language');
+      }catch(_){ /* Chat storage is still reset if preferences are unavailable. */ }
+      location.replace(new URL('chat.php',chatScope));
+    };
   }
   function transaction(stores, mode='readonly') {
     try { return db.transaction(stores,mode,mode==='readwrite'?{durability:'strict'}:undefined); }
@@ -241,7 +297,13 @@
   $('setup-retry').addEventListener('click',()=>location.reload());
   document.querySelectorAll('.language-toggle').forEach(button=>button.addEventListener('click',()=>setLanguage(lang==='en'?'de':'en')));
   $('language-select').addEventListener('change',event=>setLanguage(event.target.value));
-  $('theme-select').addEventListener('change',event=>{const theme=['mantis','ocean'].includes(event.target.value)?event.target.value:'mantis';document.documentElement.dataset.theme=theme;try{localStorage.setItem('mantis-theme',theme);}catch(_){}document.querySelector('meta[name="theme-color"]').content=theme==='ocean'?'#056b77':'#6030c8';});
+  $('theme-select').addEventListener('change',event=>{const theme=['mantis','ocean'].includes(event.target.value)?event.target.value:'mantis';document.documentElement.dataset.theme=theme;try{localStorage.setItem(preferencePrefix+'theme',theme);}catch(_){}document.querySelector('meta[name="theme-color"]').content=theme==='ocean'?'#056b77':'#6030c8';});
+  const resetDialog=$('reset-local-dialog');
+  document.querySelectorAll('[data-reset-local]').forEach(button=>{
+    button.addEventListener('click',()=>resetDialog.showModal());
+  });
+  resetDialog.addEventListener('cancel',event=>{if(resettingLocal)event.preventDefault();});
+  $('reset-local-confirm').addEventListener('click',resetLocalProfile);
   $('settings-button').addEventListener('click',()=>{$('profile-name').value=vault.profile.display_name;$('settings-dialog').showModal();});
   $('save-profile').addEventListener('click',saveProfile);$('composer').addEventListener('submit',sendText);$('record-button').addEventListener('click',recordVoice);$('stop-recording').addEventListener('click',()=>{if(recorder?.state==='recording')recorder.stop();});$('discard-voice').addEventListener('click',stopAndDiscard);$('send-voice').addEventListener('click',sendVoice);
   $('back-button').addEventListener('click',()=>{stopAndDiscard();$('chat-app').classList.remove('chat-open');});$('show-chats').addEventListener('click',()=>$('chat-app').classList.remove('chat-open'));$('verify-button').addEventListener('click',verifyContact);
