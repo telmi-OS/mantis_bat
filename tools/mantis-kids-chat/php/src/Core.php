@@ -7,6 +7,8 @@ require_once __DIR__.'/ContactRequests.php';
 
 final class Core {
     use ContactRequests;
+    private const MESSAGE_TTL = 604800;
+    private const MESSAGE_CLOCK_SKEW = 300;
     public PDO $db;
     public array $config;
     public string $root;
@@ -261,7 +263,7 @@ SQL);
     private function revokeLocal(string $owner,string $peer):void { $this->q('UPDATE contacts SET status=? WHERE owner=? AND peer=?',['revoked',$owner,$peer]);$this->q('UPDATE contact_requests SET status=? WHERE owner=? AND peer=? AND status IN (?,?)',['cancelled',$owner,$peer,'pending','approved']);$rows=$this->q('SELECT * FROM envelopes WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',[$owner,$peer,$peer,$owner])->fetchAll();foreach($rows as $m)$this->receipt($m,'revoked');$this->q('DELETE FROM envelopes WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',[$owner,$peer,$peer,$owner]); }
     private function queueEvent(string $instance,array $data):void { $this->q('INSERT INTO events VALUES(?,?,?,0,0,?)',[bin2hex(random_bytes(16)),$instance,json_encode($data,JSON_THROW_ON_ERROR),time()+604800]); }
     private function receipt(array $m,string $status):void { $sender=$m['sender']??$m['from'];$recipient=$m['recipient']??$m['to'];$this->q('INSERT INTO receipts VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status',[$m['id'],$sender,$recipient,$status,time()+604800]); }
-    public function send(array $user,array $p):array { $to=self::id((string)($p['to']??''));$this->contact($user['id'],$to);$this->limit('send:'.$user['id'],120,60);$m=$this->message($p,$user['id'],$user['sign_public_key']);
+    public function send(array $user,array $p):array { $to=self::id((string)($p['to']??''));$this->contact($user['id'],$to);$this->limit('send:'.$user['id'],120,60);$m=$this->message($p,$user['id'],$user['sign_public_key'],true);
         $known=$this->q('SELECT sender,recipient,status FROM receipts WHERE id=?',[$m['id']])->fetch();if($known){if($known['sender']!==$user['id']||$known['recipient']!==$to)throw new RuntimeException('Message ID conflict.');return ['status'=>$known['status']];}
         $local=explode('-',$to)[0]===$this->config['instance_id'];
         $this->transaction(function()use($m,$local){$this->store($m,$local?'inbox':'outbound');$this->receipt($m,'queued');});
@@ -269,11 +271,14 @@ SQL);
         if(!$local){$job=$this->q('SELECT * FROM envelopes WHERE id=?',[$m['id']])->fetch();if($job)$this->relay($job);}
         return ['status'=>'queued'];
     }
-    private function message(array $p,string $sender,string $key):array {
+    private function message(array $p,string $sender,string $key,bool $fromDevice=false):array {
         $id=(string)($p['id']??'');if(!preg_match('/^[a-zA-Z0-9-]{16,80}$/D',$id))throw new RuntimeException('Invalid message ID.');$kind=(string)($p['kind']??'');if(!in_array($kind,['text','voice','profile'],true))throw new RuntimeException('Invalid message kind.');
         $cipher=(string)($p['ciphertext']??'');if(strlen($cipher)>2097152)throw new RuntimeException('Message is too large.');$bytes=base64_decode($cipher,true);if($bytes===false||strlen($bytes)<48||strlen($bytes)>1572864)throw new RuntimeException('Invalid encrypted message.');
         if(!sodium_crypto_sign_verify_detached(self::key((string)($p['signature']??''),64),$bytes,self::key($key,32)))throw new RuntimeException('Invalid message signature.');
-        $expiry=$p['expires_at']??0;if(!is_int($expiry)||$expiry<=time()||$expiry>time()+604800)throw new RuntimeException('Invalid message expiry.');
+        // The browser's wall clock must not decide whether an authenticated send is accepted.
+        // Set the transport lifetime here; federated peers get a small clock-skew allowance.
+        $expiry=$fromDevice?time()+self::MESSAGE_TTL:($p['expires_at']??0);
+        if(!$fromDevice&&(!is_int($expiry)||$expiry<=time()||$expiry>time()+self::MESSAGE_TTL+self::MESSAGE_CLOCK_SKEW))throw new RuntimeException('Invalid message expiry.');
         return ['id'=>$id,'from'=>$sender,'to'=>self::id((string)($p['to']??'')),'ciphertext'=>$cipher,'signature'=>$p['signature'],'kind'=>$kind,'expires_at'=>$expiry];
     }
     private function store(array $m,string $state):void {
