@@ -13,6 +13,8 @@
 
 Message timing, recipient IDs, ciphertext sizes, parent account records and pairings are metadata visible to the relevant cores. End-to-end encryption does not conceal that metadata or protect against an actively compromised unlocked device or malicious application update.
 
+When a child enables push notifications, their core stores the device's push subscription and sends a notification containing the sender's registered name through the device vendor's push service. It contains no message text. Names may be visible on a device's lock screen, depending on its notification settings. The registry does not manage push subscriptions.
+
 ## Encryption integration
 
 The browser uses the bundled official libsodium implementation for sealed-box encryption and detached Ed25519 signatures. Public encryption and signing keys are pinned to approved contact identities. The encrypted inner envelope binds message ID, sender, recipient and content kind, which the recipient checks against transport metadata. Signatures verify the sender's ciphertext. Sealed boxes alone do not authenticate senders.

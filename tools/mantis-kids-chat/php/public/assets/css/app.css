@@ -2,6 +2,7 @@
 
 #chat-qr svg { display: block; width: min(100%, 220px); height: auto; margin: .75rem auto; background: white; border-radius: 12px; }
 #install-guide button { margin: .5rem 0; }
+.push-prompt{margin:.5rem 1rem;padding:1rem;border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface-muted);font-size:.8rem}.push-prompt p{color:var(--color-text-muted);margin:.35rem 0}.push-prompt button{font-size:.75rem;min-height:40px;padding:.5rem .75rem}.push-prompt [role=status]:empty{display:none}
 .sidebar-title button.quiet-link{background:transparent;padding:.35rem;color:var(--color-accent);font-size:.75rem;min-height:44px}
 .voice-play{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;background:var(--color-surface);color:var(--color-accent);font-size:1rem}
 

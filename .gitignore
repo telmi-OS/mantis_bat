@@ -64,3 +64,7 @@ release/
 
 # Mantis Kids Chat ships its browser cryptography library and license locally.
 !tools/mantis-kids-chat/php/public/assets/vendor/
+
+# Web Push dependencies are bundled for the Hades PHP runtime.
+!tools/mantis-kids-chat/php/src/vendor/
+!tools/mantis-kids-chat/php/src/vendor/**

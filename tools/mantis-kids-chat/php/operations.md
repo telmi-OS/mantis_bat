@@ -8,6 +8,7 @@
 - Network mode: the Teleport AI registry URL and its configured transactional email service.
 - Standalone mode: SMTP host, port, TLS settings, sender and, if required, credentials.
 - A one-minute Hades HTTP cron schedule calling the generated secret URL.
+- Optional push notifications require PHP 8.2+, OpenSSL and outbound HTTPS to the browser's push service, including `*.push.apple.com` for iPhone. The recipient enables notifications on their device.
 
 No Composer, Node, external database, CDN or build process is needed to run the application. Browser cryptography is bundled locally. PHP GD is only a development option for processing artwork and is not required by chat at runtime.
 
@@ -28,6 +29,8 @@ Do not enable development mode on a public host. Loopback HTTP and local test ma
 ## Delivery and retention
 
 Devices send immediately; cron retries failed cross-instance transfers and removes expired work. Each request is bounded, with no background daemon or waiting loop. Prevent overlap with the worker lock. Monitor cron failures privately without recording message ciphertext or tokens in logs.
+
+Each core manages its own Web Push subscriptions. Notifications contain a sender's registered name and no message text. The cron sends queued notifications, typically within a minute; delivery can be delayed by the device or network. On iPhone, install Mantis on the Home Screen and enable notifications from within that app. The iPhone Safari browser and installed app have separate local storage.
 
 Messages expire seven days after original creation, regardless of relay retries. A source transport copy is deleted after the destination core accepts durable custody. The destination deletes its transport copy when the child confirms verified local storage. Delivery receipts retain IDs/status briefly for deduplication and status propagation; they contain no message content.
 

@@ -57,6 +57,8 @@
   Object.assign(WORDS.de,{inviteTitle:'Freund einladen',inviteHelp:'Gib die E-Mail-Adresse der Eltern deines Freundes ein. Deine Eltern bestätigen die Einladung zuerst.',inviteEmail:'E-Mail der Eltern deines Freundes',inviteSend:'Einladung anfragen',inviteCancel:'Abbrechen',inviteSent:'Deine Eltern erhalten eine E-Mail, um die Einladung zu bestätigen.',inviteError:'Die Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.'});
   Object.assign(WORDS.en,{setupPageEyebrow:'YOUR CHAT HOME',setupPageTitle:'Let’s get you ready!',setupPageLead:'Choose a passphrase to protect the chats stored on this device. Your private keys are created here automatically.',passHelp:'Use at least 10 characters. Your device remembers it, so you only enter it during setup.'});
   Object.assign(WORDS.de,{setupPageEyebrow:'DEIN CHAT-ZUHAUSE',setupPageTitle:'Los geht’s!',setupPageLead:'Wähle eine Passphrase für die Chats auf diesem Gerät. Deine privaten Schlüssel werden hier automatisch erstellt.',passHelp:'Mindestens 10 Zeichen. Dein Gerät merkt sich die Passphrase, du gibst sie nur bei der Einrichtung ein.'});
+  Object.assign(WORDS.en,{pushTitle:'A little hello from your friends',pushHelp:'Get a little hello when a friend sends you a message.',pushSettings:'Notifications',pushEnable:'Turn on notifications',pushDisable:'Turn off notifications',pushLater:'Maybe later',pushOn:'Notifications are on.',pushDenied:'Notifications are blocked. You can allow them in your device settings.',pushIos:'On iPhone, first tap Share → Add to Home Screen. Open Mantis from there to turn on notifications.',pushUnsupported:'Notifications are not available in this browser.',pushError:'Could not set up notifications. Please try again.',installHelp:'On iPhone: Share → Add to Home Screen.'});
+  Object.assign(WORDS.de,{pushTitle:'Ein kleines Hallo von deinen Freunden',pushHelp:'Erhalte eine Nachricht, wenn ein Freund dir schreibt.',pushSettings:'Benachrichtigungen',pushEnable:'Benachrichtigungen einschalten',pushDisable:'Benachrichtigungen ausschalten',pushLater:'Vielleicht später',pushOn:'Benachrichtigungen sind eingeschaltet.',pushDenied:'Benachrichtigungen sind blockiert. Du kannst sie in den Geräteeinstellungen erlauben.',pushIos:'Tippe auf dem iPhone zuerst auf Teilen → Zum Home-Bildschirm. Öffne Mantis dort, um Benachrichtigungen einzuschalten.',pushUnsupported:'Benachrichtigungen sind in diesem Browser nicht verfügbar.',pushError:'Benachrichtigungen konnten nicht eingerichtet werden. Bitte versuche es erneut.',installHelp:'Auf dem iPhone: Teilen → Zum Home-Bildschirm.'});
   let toastTimer, pollTimer, installPrompt, recorder, recordingStream, recordingTimer, voiceBlob, voiceUrl;
   const voicePlayers = new Map();
   const t = key => WORDS[lang]?.[key] || WORDS.en[key] || key;
@@ -77,7 +79,7 @@
     $('language-select').value=lang; $('theme-select').value=document.documentElement.dataset.theme;
     if(unlocked) render();
   }
-  function setLanguage(next) { lang=['en','de'].includes(next)?next:'en'; try{localStorage.setItem(preferencePrefix+'language',lang);}catch(_){} translate(); }
+  function setLanguage(next) { lang=['en','de'].includes(next)?next:'en'; try{localStorage.setItem(preferencePrefix+'language',lang);}catch(_){} translate();if(unlocked)pushRefresh().catch(()=>{}); }
   function setConnection(key) { $('connection-status').textContent=t(key); $('connection-status').classList.toggle('offline',key==='offline'||key==='syncError'); }
   function requestId() { if(crypto.randomUUID) return crypto.randomUUID(); const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;return [...a].map((x,i)=>([4,6,8,10].includes(i)?'-':'')+x.toString(16).padStart(2,'0')).join(''); }
   function openDatabase() {
@@ -95,7 +97,7 @@
       request.onerror=()=>reject(request.error); request.onblocked=()=>reject(new Error('Storage is in use. Close another Mantis tab.'));
     });
   }
-  function resetLocalProfile(){
+  async function resetLocalProfile(){
     const confirmButton=$('reset-local-confirm');
     const status=$('reset-local-status');
     confirmButton.disabled=true;
@@ -103,6 +105,12 @@
     status.hidden=false;
     status.textContent=t('resetBusy');
     resettingLocal=true;
+    // Drop this browser's subscription even if the core is unreachable.
+    try{
+      const registration=await navigator.serviceWorker?.getRegistration(chatScope.href);
+      const subscription=await registration?.pushManager?.getSubscription();
+      if(subscription){if(navigator.onLine)await Promise.race([api('push_unsubscribe',{endpoint:subscription.endpoint}).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);await subscription.unsubscribe();}
+    }catch(_){}
     sessionEpoch++;
     unlocked=false;
     clearInterval(pollTimer);
@@ -150,6 +158,43 @@
       const response=await fetch('api.php?action='+encodeURIComponent(action),{method:data===null?'GET':'POST',headers,body:data===null?undefined:JSON.stringify(data),cache:'no-store',credentials:'omit',signal:controller.signal,redirect:'error'});
       const result=await response.json();if(!response.ok||!result.ok){const error=new Error(result.error||'Request failed');error.status=response.status;error.response=result;throw error;} return result;
     } finally {clearTimeout(timeout);}
+  }
+  function pushIsIosBrowser(){return /iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches);}
+  function pushAvailable(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
+  let pushContext=null;
+  function pushStatus(key){$('push-settings-status').textContent=key?t(key):'';$('push-prompt-status').textContent=key?t(key):'';}
+  function pushDismissed(){try{return localStorage.getItem(preferencePrefix+'push-dismissed')==='1';}catch(_){return false;}}
+  async function pushRefresh(){
+    if(!unlocked)return;
+    if(pushIsIosBrowser()){pushStatus('pushIos');$('push-settings-enable').hidden=true;$('push-prompt').hidden=pushDismissed();$('push-enable').hidden=true;return;}
+    if(!pushAvailable()){pushStatus('pushUnsupported');$('push-settings-enable').hidden=true;return;}
+    if(Notification.permission==='denied'){pushStatus('pushDenied');$('push-settings-enable').hidden=true;return;}
+    $('push-enable').disabled=true;$('push-settings-enable').disabled=true;
+    const registration=await navigator.serviceWorker.ready;
+    const result=await api('push_key');const key=result.public_key;
+    if(typeof key!=='string')throw new Error('Missing push key');
+    const bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(key.length/4)*4,'=')),c=>c.charCodeAt(0));
+    const subscription=await registration.pushManager.getSubscription();
+    pushContext={registration,bytes,subscription};
+    if(subscription&&Notification.permission==='granted')await api('push_subscribe',{subscription:subscription.toJSON(),lang});
+    $('push-settings-enable').hidden=Boolean(subscription);$('push-disable').hidden=!subscription;
+    $('push-prompt').hidden=Boolean(subscription)||pushDismissed();pushStatus(subscription?'pushOn':'');$('push-enable').disabled=false;$('push-settings-enable').disabled=false;
+  }
+  async function enablePush(){
+    if(pushIsIosBrowser()){pushStatus('pushIos');return;}
+    if(!pushAvailable()){pushStatus('pushUnsupported');return;}
+    if(!pushContext){pushStatus('pushError');return;}
+    try{
+      // Subscribe immediately in the tap handler so iOS can show its permission prompt.
+      const {registration,bytes}=pushContext;
+      const subscription=pushContext.subscription||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+      await api('push_subscribe',{subscription:subscription.toJSON(),lang});
+      try{localStorage.removeItem(preferencePrefix+'push-dismissed');}catch(_){}
+      await pushRefresh();
+    }catch(_){pushStatus(Notification.permission==='denied'?'pushDenied':'pushError');}
+  }
+  async function disablePush(){
+    try{const registration=await navigator.serviceWorker.getRegistration(chatScope.href);const subscription=await registration?.pushManager.getSubscription();if(subscription){await api('push_unsubscribe',{endpoint:subscription.endpoint});await subscription.unsubscribe();}await pushRefresh();}catch(_){pushStatus('pushError');}
   }
   function validKey(value,length) {try{return typeof value==='string'&&unb64(value).length===length;}catch(_){return false;} }
   function contactName(contact) {return contact?.profile?.display_name || contact?.display_name || t('friend');}
@@ -219,6 +264,7 @@
     render();setConnection(navigator.onLine?'connecting':'offline');if(!vault.device_token){try{await enrollDevice();render();}catch(_){notice('enrollFailed');}}
     if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
     clearInterval(pollTimer);pollTimer=setInterval(()=>{if(!document.hidden)sync();},10000);sync();
+    if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).then(()=>pushRefresh()).catch(()=>pushStatus('pushError'));else pushRefresh().catch(()=>{});
   }
   function lock(){sessionEpoch++;unlocked=false;stopAndDiscard();clearInterval(pollTimer);localKey=null;vault=null;selected=null;messages.clear();outbox.clear();releaseMediaUrls();$('messages').replaceChildren();$('contacts').replaceChildren();$('chat-app').hidden=true;$('chat-app').classList.remove('chat-open');$('welcome').hidden=false;$('unlock-form').hidden=false;$('enroll-form').hidden=true;$('no-enrollment').hidden=true;$('settings-dialog').close();$('verify-dialog').close();$('unlock-pass').value='';$('unlock-pass').focus();}
   async function refreshContacts(epoch){
@@ -343,6 +389,8 @@
   resetDialog.addEventListener('cancel',event=>{if(resettingLocal)event.preventDefault();});
   $('reset-local-confirm').addEventListener('click',resetLocalProfile);
   $('settings-button').addEventListener('click',()=>{$('profile-name').value=vault.profile.display_name;$('settings-dialog').showModal();});
+  $('push-enable').addEventListener('click',enablePush);$('push-settings-enable').addEventListener('click',enablePush);$('push-disable').addEventListener('click',disablePush);
+  $('push-later').addEventListener('click',()=>{try{localStorage.setItem(preferencePrefix+'push-dismissed','1');}catch(_){}$('push-prompt').hidden=true;});
   $('invite-friend').addEventListener('click',()=>{$('invite-status').textContent='';$('invite-form').reset();$('invite-dialog').showModal();});
   $('invite-cancel').addEventListener('click',()=>$('invite-dialog').close());
   $('invite-form').addEventListener('submit',async event=>{event.preventDefault();const button=event.submitter;button.disabled=true;$('invite-status').textContent='';try{await api('invite_request',{email:$('invite-email').value.trim()});$('invite-status').textContent=t('inviteSent');$('invite-email').value='';}catch(error){$('invite-status').textContent=error.message||t('inviteError');}finally{button.disabled=false;}});
@@ -355,7 +403,7 @@
   const emojis=['😊','😂','😍','🥰','😎','🤩','🥳','😴','🙈','👋','👍','🙌','💪','🤝','❤️','💜','✨','⭐','🌈','☀️','🐱','🐶','🦄','🦖','🎮','⚽','🎨','🎵','🎉','🍕','🍦','🌻'];
   for(const emoji of emojis){const button=document.createElement('button');button.type='button';button.textContent=emoji;button.setAttribute('aria-label',emoji);button.addEventListener('click',()=>{const input=$('message-input');if(input.value.length+emoji.length<=8000){const start=input.selectionStart,end=input.selectionEnd;input.value=input.value.slice(0,start)+emoji+input.value.slice(end);input.focus();input.setSelectionRange(start+emoji.length,start+emoji.length);}$('emoji-picker').hidden=true;});$('emoji-picker').append(button);}
   $('emoji-button').addEventListener('click',()=>$('emoji-picker').hidden=!$('emoji-picker').hidden);
-  window.addEventListener('online',()=>{if(unlocked){setConnection('connecting');sync();}});window.addEventListener('offline',()=>{if(unlocked)setConnection('offline');});
+  window.addEventListener('online',()=>{if(unlocked){setConnection('connecting');sync();pushRefresh().catch(()=>pushStatus('pushError'));}});window.addEventListener('offline',()=>{if(unlocked)setConnection('offline');});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(recorder?.state==='recording')recorder.stop();}else if(unlocked){sync();if(selected)openConversation(selected,false);hiddenAt=0;}});
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('install-button').hidden=false;$('welcome-install').hidden=false;});$('install-button').addEventListener('click',async()=>{if(installPrompt){await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('install-button').hidden=true;}});$('welcome-install').addEventListener('click',()=>$('install-button').click());window.addEventListener('appinstalled',()=>notice('installDone'));
   // Safari can pan the visual viewport as well as resize it during keyboard animation.

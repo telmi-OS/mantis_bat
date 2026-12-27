@@ -4,9 +4,10 @@ namespace MantisKids;
 use PDO;
 use RuntimeException;
 require_once __DIR__.'/ContactRequests.php';
+require_once __DIR__.'/Push.php';
 
 final class Core {
-    use ContactRequests;
+    use ContactRequests, Push;
     private const MESSAGE_TTL = 604800;
     private const MESSAGE_CLOCK_SKEW = 300;
     public PDO $db;
@@ -19,6 +20,9 @@ final class Core {
         $this->db=new PDO('sqlite:'.$root.'/storage/chat.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
         $this->db->exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=DELETE; PRAGMA secure_delete=ON; PRAGMA busy_timeout=5000;');
         $this->db->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS push_settings(id INTEGER PRIMARY KEY,public_key TEXT NOT NULL,private_key TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS push_subscriptions(endpoint TEXT PRIMARY KEY,child_id TEXT NOT NULL,device_hash TEXT NOT NULL,data TEXT NOT NULL,lang TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS push_jobs(message_id TEXT PRIMARY KEY,recipient TEXT NOT NULL,sender TEXT NOT NULL,expires INTEGER NOT NULL,next_attempt INTEGER NOT NULL,attempts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS parents(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL);
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY,kind TEXT,email TEXT,child_id TEXT,expires INTEGER,used INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS children(id TEXT PRIMARY KEY,parent_id INTEGER NOT NULL REFERENCES parents(id),display_name TEXT,box_public_key TEXT,sign_public_key TEXT,device_hash TEXT UNIQUE);
@@ -188,6 +192,7 @@ SQL);
             $this->q('DELETE FROM setup_attempts WHERE child_id=?',[$id]);
             $this->q('DELETE FROM child_invite_requests WHERE child_id=?',[$id]);
             $this->q('DELETE FROM guided_pairings WHERE child_id=? OR owner=?',[$id,$id]);
+            $this->q('DELETE FROM push_subscriptions WHERE child_id=?',[$id]);$this->q('DELETE FROM push_jobs WHERE sender=? OR recipient=?',[$id,$id]);
             $this->q('DELETE FROM children WHERE id=? AND parent_id=?',[$id,$parent]);
         });
     }
@@ -203,6 +208,7 @@ SQL);
                     if($seen){if(!hash_equals((string)$child['device_hash'],hash('sha256',$token)))throw new RuntimeException('This setup request is no longer valid.');}
                     else {
                         if(!empty($child['device_hash'])){
+                            $this->q('DELETE FROM push_subscriptions WHERE child_id=?',[$child['id']]);
                             $peers=$this->q('SELECT peer FROM contacts WHERE owner=? UNION SELECT owner AS peer FROM contacts WHERE peer=? UNION SELECT peer FROM contact_requests WHERE owner=? UNION SELECT owner AS peer FROM contact_requests WHERE peer=?',[$child['id'],$child['id'],$child['id'],$child['id']])->fetchAll(PDO::FETCH_COLUMN);
                             foreach($this->q('SELECT id,payload FROM events')->fetchAll() as $event){$payload=json_decode($event['payload'],true);$contains=function($v)use(&$contains,$child):bool{if(is_array($v)){foreach($v as $item)if($contains($item))return true;return false;}return is_string($v)&&$v===$child['id'];};if($contains($payload))$this->q('DELETE FROM events WHERE id=?',[$event['id']]);}
                             foreach(array_unique($peers) as $peer){$this->revokeLocal($child['id'],$peer);if(explode('-',$peer)[0]===$this->config['instance_id'])$this->revokeLocal($peer,$child['id']);else $this->queueEvent(explode('-',$peer)[0],['type'=>'revoke','owner'=>$peer,'peer'=>$child['id']]);}
@@ -331,7 +337,7 @@ SQL);
     public function send(array $user,array $p):array { $to=self::id((string)($p['to']??''));$this->contact($user['id'],$to);$this->limit('send:'.$user['id'],120,60);$m=$this->message($p,$user['id'],$user['sign_public_key'],true);
         $known=$this->q('SELECT sender,recipient,status FROM receipts WHERE id=?',[$m['id']])->fetch();if($known){if($known['sender']!==$user['id']||$known['recipient']!==$to)throw new RuntimeException('Message ID conflict.');return ['status'=>$known['status']];}
         $local=explode('-',$to)[0]===$this->config['instance_id'];
-        $this->transaction(function()use($m,$local){$this->store($m,$local?'inbox':'outbound');$this->receipt($m,'queued');});
+        $this->transaction(function()use($m,$local){$this->store($m,$local?'inbox':'outbound');$this->receipt($m,'queued');if($local)$this->queuePush($m);});
         // Fast path uses the same durable queue and custody confirmation as cron.
         if(!$local){$job=$this->q('SELECT * FROM envelopes WHERE id=?',[$m['id']])->fetch();if($job)$this->relay($job);}
         return ['status'=>'queued'];
@@ -372,7 +378,7 @@ SQL);
         }
         if($type==='deliver'){
             $m=$p['message']??[];$from=self::id((string)($m['from']??''));$to=self::id((string)($m['to']??''));if(explode('-',$from)[0]!==$instance||explode('-',$to)[0]!==$this->config['instance_id'])throw new RuntimeException('Invalid message route.');$contact=$this->contact($to,$from);$message=$this->message($m,$from,$contact['sign_public_key']);
-            return $this->transaction(function()use($message,$from,$to){$known=$this->q('SELECT * FROM receipts WHERE id=?',[$message['id']])->fetch();if($known){if($known['sender']!==$from||$known['recipient']!==$to)throw new RuntimeException('Message ID conflict.');return ['ok'=>true,'custody'=>true];}$this->store($message,'inbox');$this->receipt($message,'queued');return ['ok'=>true,'custody'=>true];});
+            return $this->transaction(function()use($message,$from,$to){$known=$this->q('SELECT * FROM receipts WHERE id=?',[$message['id']])->fetch();if($known){if($known['sender']!==$from||$known['recipient']!==$to)throw new RuntimeException('Message ID conflict.');return ['ok'=>true,'custody'=>true];}$this->store($message,'inbox');$this->receipt($message,'queued');$this->queuePush($message);return ['ok'=>true,'custody'=>true];});
         }
         if($type==='receipt'){
             $sender=self::id((string)($p['sender']??''));$recipient=self::id((string)($p['recipient']??''));if(explode('-',$recipient)[0]!==$instance||explode('-',$sender)[0]!==$this->config['instance_id']||!in_array($p['status']??'',['delivered','expired','revoked'],true))throw new RuntimeException('Invalid delivery receipt.');
@@ -392,9 +398,10 @@ SQL);
         $e=$this->q('SELECT * FROM events WHERE next_attempt<=? ORDER BY next_attempt LIMIT 1',[time()])->fetch();
         if($e){try{$this->federate($e['peer_instance'],json_decode($e['payload'],true,512,JSON_THROW_ON_ERROR));$this->q('DELETE FROM events WHERE id=?',[$e['id']]);$sent++;}catch(\Throwable){$this->q('UPDATE events SET attempts=attempts+1,next_attempt=? WHERE id=?',[time()+min(3600,30*(2**min(7,(int)$e['attempts']))),$e['id']]);$failed++;}}
         else {$j=$this->q('SELECT * FROM envelopes WHERE state=? AND next_attempt<=? AND expires_at>? ORDER BY next_attempt LIMIT 1',['outbound',time(),time()])->fetch();if($j){if($this->relay($j))$sent++;else $failed++;}}
+        try{$this->dispatchPush();}catch(\Throwable){}
         return ['sent'=>$sent,'failed'=>$failed];
     }
     public function cleanup():void {
-        $this->transaction(function(){$expired=$this->q('SELECT * FROM envelopes WHERE expires_at<=?',[time()])->fetchAll();foreach($expired as $m){$this->receipt($m,'expired');$inst=explode('-',$m['sender'])[0];if($inst!==$this->config['instance_id'])$this->queueEvent($inst,['type'=>'receipt','id'=>$m['id'],'sender'=>$m['sender'],'recipient'=>$m['recipient'],'status'=>'expired']);}$this->q('DELETE FROM envelopes WHERE expires_at<=?',[time()]);foreach(['receipts'=>'expires_at','events'=>'expires_at','tokens'=>'expires','invitations'=>'expires','contact_requests'=>'expires','child_invite_requests'=>'expires','guided_pairings'=>'expires','nonces'=>'expires','limits'=>'expires','peers'=>'expires'] as $table=>$field)$this->q("DELETE FROM $table WHERE $field<=?",[time()]);});
+        $this->transaction(function(){$expired=$this->q('SELECT * FROM envelopes WHERE expires_at<=?',[time()])->fetchAll();foreach($expired as $m){$this->receipt($m,'expired');$inst=explode('-',$m['sender'])[0];if($inst!==$this->config['instance_id'])$this->queueEvent($inst,['type'=>'receipt','id'=>$m['id'],'sender'=>$m['sender'],'recipient'=>$m['recipient'],'status'=>'expired']);}$this->q('DELETE FROM envelopes WHERE expires_at<=?',[time()]);foreach(['receipts'=>'expires_at','events'=>'expires_at','tokens'=>'expires','invitations'=>'expires','contact_requests'=>'expires','child_invite_requests'=>'expires','guided_pairings'=>'expires','push_jobs'=>'expires','nonces'=>'expires','limits'=>'expires','peers'=>'expires'] as $table=>$field)$this->q("DELETE FROM $table WHERE $field<=?",[time()]);});
     }
 }
