@@ -64,3 +64,8 @@
     .voice-tray,.emoji-picker{margin-block:0;padding-block:0}
   }
 }
+/* Tap a chat profile picture to see it at full size. */
+.avatar-zoomable{cursor:zoom-in}
+.photo-dialog{width:min(560px,calc(100% - 1.5rem));padding:0;overflow:hidden}
+.photo-dialog .dialog-header{padding:.75rem 1rem}
+.photo-full{display:block;width:min(100%,520px);max-height:calc(90dvh - 5rem);object-fit:contain;margin:0 auto;padding:1rem}

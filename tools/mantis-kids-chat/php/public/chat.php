@@ -26,13 +26,13 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
   <link rel="stylesheet" href="assets/css/tokens.css?v=5">
   <link rel="stylesheet" href="assets/themes/mantis.css?v=5">
   <link rel="stylesheet" href="assets/themes/ocean.css?v=5">
-  <link rel="stylesheet" href="assets/css/app.css?v=10">
+  <link rel="stylesheet" href="assets/css/app.css?v=11">
   <link rel="stylesheet" href="assets/css/welcome.css?v=1">
   <link rel="stylesheet" href="assets/css/enroll.css?v=1">
   <script src="assets/js/preferences.js?v=7"></script>
   <script src="assets/vendor/sodium.js?v=5" defer></script>
   <script src="assets/vendor/qrcode.js?v=5" defer></script>
-  <script src="assets/js/app.js?v=14" defer></script>
+  <script src="assets/js/app.js?v=15" defer></script>
 </head>
 <body<?= isset($_GET['enroll']) ? ' class="setup-flow"' : '' ?>>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -124,6 +124,10 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-uns
         <button id="reset-local-confirm" type="button" class="quiet danger" data-i18n="confirmDeleteLocal">Delete profile and chats</button>
       </form>
     </div>
+  </dialog>
+  <dialog id="photo-dialog" class="photo-dialog" aria-labelledby="photo-title">
+    <form method="dialog" class="dialog-header"><strong id="photo-title"></strong><button class="icon-button" type="submit" data-title="closePhoto" aria-label="Close">×</button></form>
+    <img id="photo-full" class="photo-full" alt="">
   </dialog>
 </body>
 </html>
