@@ -50,7 +50,7 @@ It is talking to a system that already supports:
 
 ## Available Connectors And Tools
 
-Mantis Bat includes three connectors and seven tools. Each module README covers its setup and runtime requirements.
+Mantis Bat includes three connectors and eight tools. Each module README covers its setup and runtime requirements.
 
 | Connector | What it does |
 | --- | --- |
@@ -60,6 +60,7 @@ Mantis Bat includes three connectors and seven tools. Each module README covers 
 
 | Tool | What it does |
 | --- | --- |
+| [Mantis Kids Chat](tools/mantis-kids-chat/php/README.md) | Parent-approved one-to-one chat with text, emojis and voice messages in German and English. |
 | [CRM Core](tools/crm-core/php/README.md) | Manages linked business records and a diary in a private CRM with Ghost read and write presets and JSON import and export. |
 | [RAG Prep](tools/rag-prep/php/README.md) | Extracts text from TXT, text-based PDF, and DOCX files and uses a Ghost to prepare a memory artifact. |
 | [Ghost Eval](tools/ghost-eval/php/README.md) | Runs evaluation suites against a Ghost with configurable RAG and history settings and publishes Markdown reports to group Files. |
@@ -107,6 +108,7 @@ The point is simple: make great things on top of `telmi OS`, not around it.
 - [Telegram Connector](connectors/telegram/php/README.md)
 - [Private Mail Connector](docs/private-mail-connector.md)
 - [Bridgly Connector](docs/bridgly-connector.md)
+- [Mantis Kids Chat Tool](docs/mantis-kids-chat-tool.md)
 - [CRM Core Tool](tools/crm-core/php/README.md)
 - [Self-Hosting PHP](docs/self-hosting-php.md)
 - [RAG Prep Tool](docs/rag-prep-tool.md)

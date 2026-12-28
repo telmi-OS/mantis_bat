@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-version="${1:-0.1.0}"
+version="${1:-0.2.0}"
 if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?$ ]]; then
     echo "Expected a release version such as 0.1.0" >&2
     exit 1

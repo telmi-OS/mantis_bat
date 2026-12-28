@@ -202,6 +202,18 @@ try {
     check($status === 200 && json_decode($body)->diary->entries[0]->id === 'DIA-000001', 'Diary returns project-linked entries');
     [$status, $body] = http('api.php?action=crm_contact_overview', headers: [$headers[0], 'X-CRM-Subject: CON-000001']);
     check($status === 200 && json_decode($body)->related->organization[0]->id === 'ORG-000001', 'Contact response follows affiliation');
+    $compactHeaders = [$headers[0], 'X-CRM-View: ' . $read->headers->{'X-CRM-View'}];
+    [$status, $body] = http($path, headers: [...$compactHeaders, $headers[1]], browser: false);
+    $brief = json_decode($body);
+    check($status === 200 && $brief->related->contact[0]->attributes->email === 'contact@example.invalid'
+        && $brief->related->affiliation[0]->attributes->role === 'Commercial lead'
+        && $brief->related->opportunity[0]->version === 1 && count($brief->links) === 5,
+        'Compact briefing resolves who to link for supplier outreach');
+    $detail = $brief->sections->people->detail;
+    $subject = str_replace('{{crm_subject}}', $detail->vars->crm_subject, $read->headers->{'X-CRM-Subject'});
+    [$status, $body] = http($path, headers: [...$compactHeaders, 'X-CRM-Subject: ' . $subject], browser: false);
+    check($status === 200 && json_decode($body)->related->contact[0]->attributes->description === 'Fictional professional contact.',
+        'Follow section navigation with the provisioned header template');
     [$status] = http($path, headers: [$headers[1]]);
     check($status === 401, 'Browser session cannot authorize API calls');
     [$status] = http($path, headers: ['X-CRM-Key: ' . $config['write_key'], $headers[1]]);

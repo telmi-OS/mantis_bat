@@ -30,10 +30,10 @@ final class Crm
         return [$group, $mode];
     }
 
-    public function overview(string $route, string $subject): array
+    public function overview(string $route, string $subject, bool $compact = false): array
     {
         return ['ok' => true] + Database::transaction($this->db,
-            fn(): array => (new Overview($this->records, $this->links))->read($route, $subject), false);
+            fn(): array => (new Overview($this->records, $this->links))->read($route, $subject, $compact), false);
     }
 
     public function read(string $group, stdClass $query): array

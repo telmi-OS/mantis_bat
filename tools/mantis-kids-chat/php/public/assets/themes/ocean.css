@@ -1,0 +1,15 @@
+[data-theme="ocean"] {
+  --color-page: #edf7f8;
+  --color-surface-muted: #e4f0f3;
+  --color-text: #15313e;
+  --color-text-muted: #465e68;
+  --color-accent: #056b77;
+  --color-on-accent: #ffffff;
+  --color-message-out: #056b77;
+  --color-message-out-text: #ffffff;
+  --color-border: #b7d1d6;
+  --color-focus: #164ca8;
+  --color-brand-purple: #176f96;
+  --color-brand-cyan: #10cde5;
+  --brand-art-gradient: linear-gradient(135deg, var(--color-brand-purple), var(--color-brand-cyan));
+}

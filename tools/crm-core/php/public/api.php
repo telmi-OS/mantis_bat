@@ -37,7 +37,9 @@ try {
     }
 
     if (isset(Overview::ROUTES[$group])) {
-        $result = $instance->crm()->overview($group, $_SERVER['HTTP_X_CRM_SUBJECT'] ?? '');
+        $result = $instance->crm()->overview(
+            $group, $_SERVER['HTTP_X_CRM_SUBJECT'] ?? '', ($_SERVER['HTTP_X_CRM_VIEW'] ?? '') === 'compact',
+        );
     } elseif ($isRead) {
         $json = $_SERVER['HTTP_X_CRM_QUERY'] ?? '';
         if (strlen($json) > Instance::QUERY_LIMIT) {

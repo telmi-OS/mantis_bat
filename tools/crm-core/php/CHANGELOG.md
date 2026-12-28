@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
-- Consolidate Ghost operations into two presets and add fixed entity descriptions.
+- Provide compact project, diary and contact reads with section counts, full record lookup and pagination through four Ghost presets including WRITE.
+- Refresh the registered Ghost from Setup. Existing API clients retain their original responses until they request the compact view.
 
 ## 0.1.0
 

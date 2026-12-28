@@ -55,9 +55,12 @@ final class Ghost
             $definitions[$key] = [
                 'name' => $name, 'method' => 'GET', 'url' => $appBase . '/api.php?action=' . $key,
                 'description' => $purpose . "\n\n"
-                    . "Send one real CRM ID or name as a plain string in vars.crm_subject. The preset inserts it into X-CRM-Subject. Keep the URL and headers fixed. Send no json_body or serialized query object. Use this Amygdala task payload and replace the example ID:\n\n"
+                    . "GET via plain vars.crm_subject (X-CRM-Subject), no body. Amygdala example\n\n"
                     . $task . "\n\n"
-                    . 'Answer from the returned records and links. Cite relevant IDs and distinguish estimates from commitments. If status is ambiguous, ask which candidate the user means. Respect response scope and truncation flags.',
+                    . ($key === 'crm_project_diary'
+                        ? 'Follow diary.next only for needed history. '
+                        : 'Previews are intentional. Counts cover the stated scope. For needed detail set crm_subject to rootID/recordID or copy the returned detail or next call. ')
+                    . 'Stop reading once sufficient. Check relevant pages before claiming absence. Clarify unresolved matches. Report limitations only if they prevent completion.',
                 'example' => ['crm_subject' => $subject],
             ];
         }
@@ -67,17 +70,8 @@ final class Ghost
                 'description' => <<<'DESCRIPTION'
                 **One `crm_write` call performs one operation on one record or one standalone link.** If ten records need writes, plan ten separate tasks. Creating a record can include its initial links in the same call.
 
-                Create, update or archive CRM records and manage CRM links when the user's
-                request authorizes a write. Use the project or contact overview to find
-                existing IDs and versions when needed. See the fixed write model below. Do not use this preset for a read-only request.
-
-                TRANSPORT — REQUIRED FOR EVERY CALL
-
-                This is an http.curl_json POST preset. The HTTP JSON body must be an object
-                with a crm_payload field. That field must be a STRING containing the complete
-                CRM operation as valid compact JSON text.
-
-                Construct the Amygdala task payload in this shape:
+                Write only authorized changes. Infer records and links from the requested outcome. Resolve missing IDs, versions and possible duplicates via crm_project_overview or crm_contact_overview. Clarify uncertain matches before writing.
+                POST one compact JSON operation as a STRING in json_body.crm_payload. Keep URL and headers fixed. Amygdala example
 
                 {
                   "intent": "http.curl_json",
@@ -88,49 +82,16 @@ final class Ghost
                   }
                 }
 
-                The outer json_body is an object. Its crm_payload value is a string containing
-                one complete JSON operation object. Do not put crm_payload at the task payload
-                top level, and do not send the inner operation directly as json_body. Keep the
-                configured URL and headers unchanged. One call performs one operation.
+                Use real values. Each operation requires operation and entity.
+                create requires attributes plus any required links as [{"type":"...","target_id":"...","direction":"out"}].
+                update requires id, current version and only changed attributes. Use null to clear optional fields explicitly. Read full text before replacing it.
+                archive requires id and current version. Links and IDs persist.
+                For entity link, create requires type, from_id, to_id. remove requires link id.
 
-                CRM OPERATIONS
-
-                The examples below show the inner CRM operation before it is serialized into
-                json_body.crm_payload. Example names and IDs are placeholders; use real values
-                from the request and CRM results.
-
-                - Create:
-                  {"operation":"create","entity":"organization",
-                   "attributes":{"name":"Example","description":"Business context"}}
-
-                - Update: provide operation update, entity, existing id, current version and
-                  an attributes object containing only the fields to change. Use null only
-                  when explicitly clearing an optional field.
-
-                - Archive: provide operation archive, entity, existing id and current version.
-                  Archive does not delete the record's links or reuse its ID.
-
-                - Create a link: use entity link, operation create, type, from_id and to_id.
-                - Remove a link: use entity link, operation remove and the link id.
-
-                Check the fixed write model below. Search before creating when identity is
-                uncertain. Use actual IDs and current versions from
-                read responses; do not invent them.
-
-                For record creation, include required initial links in the same operation as
-                a links array of {"type":"...","target_id":"...","direction":"out"} objects,
-                using the direction and cardinality appropriate to the relation.
-
-                Diary entries are append-only. A correction is a new entry with entry_type
-                correction, a diary_supersedes link to the earlier entry and all of its original
-                diary_context links. Do not rewrite the original entry.
-
-                Keep estimated, agreed and received amounts distinct. Optional request_id
-                supports idempotent retries. Reuse it only for the same operation and payload.
-
-                Check the returned result and report the committed record and IDs. An error is
-                not a successful write. Resolve version conflicts from the current CRM record;
-                do not silently overwrite newer data.
+                Link related records when supported by the facts. Use the diary for dated events and record fields for current state. Distinguish plans, estimates, agreements and receipts.
+                Diary entries are append-only. Set diary_context at creation. For entry_type correction include every original context and a diary_supersedes link to the original.
+                Use a distinct request_id per operation if supplied. Reuse it for identical retries only. Re-read on version conflict.
+                Verify each success from the returned record ID, version and changed fields or the returned link. Report failed or outstanding writes. Avoid routine follow-up reads.
                 DESCRIPTION
                 . self::writeModel(),
                 'example' => ['operation' => 'create', 'entity' => 'organization', 'attributes' => ['name' => 'Example', 'description' => 'Business context']],
@@ -142,18 +103,20 @@ final class Ghost
     {
         $lines = [
             "\n\nFIXED WRITE MODEL",
-            'Fields marked * are required on create. Dates use YYYY-MM-DD. Datetimes use UTC YYYY-MM-DDTHH:MM:SSZ.',
-            'Money uses an integer amount_minor and an ISO 4217 currency code, for example {"amount_minor":100000,"currency":"EUR"}.',
-            'Country uses an uppercase two-letter code such as "DE". A uri must be absolute, for example "https://example.com".',
-            'A string_set is a JSON array of unique nonblank strings, for example ["supplier","partner"]. Use up to 100 items of 512 bytes each.',
-            'Use nonblank strings up to 4096 bytes for string and uri fields, and up to 65536 bytes for text fields.',
-            'For initial links, direction is out when the new record is the source and in when it is the target. New links require active records.',
+            'Every record requires description (text) on create. * = also required on create. Default type string. Date YYYY-MM-DD, datetime UTC YYYY-MM-DDTHH:MM:SSZ.',
+            'Money (integer minor units, ISO 4217) {"amount_minor":100000,"currency":"EUR"}.',
+            'Country uses an uppercase two-letter code such as "DE". Use an absolute uri like "https://example.com".',
+            'string_set takes unique nonblank strings like ["supplier","partner"]. Max 100 items, 512 bytes each.',
+            'Nonblank string/uri max 4096 bytes, text 65536 bytes.',
+            'Initial direction out = new source, in = new target. Link active records only.',
         ];
         foreach (Model::ENTITIES as $entity => [$prefix, $fields]) {
             $attributes = [];
             foreach ($fields as $field => $definition) {
                 [$type, $required] = $definition;
-                $attributes[] = $field . ($required ? '*' : '') . '=' . ($type === 'enum' ? implode('|', $definition[3]) : $type);
+                if ($field === 'description') continue;
+                $format = $type === 'enum' ? implode('|', $definition[3]) : $type;
+                $attributes[] = $field . ($required ? '*' : '') . ($type === 'string' ? '' : '=' . $format);
             }
             $lines[] = "$entity ($prefix): " . implode(', ', $attributes);
         }
@@ -170,7 +133,7 @@ final class Ghost
         foreach (self::definitions($appBase) as $key => $definition) {
             $preset = array_intersect_key($definition, array_flip(['method', 'url', 'description']));
             if ($preset['method'] === 'GET') {
-                $preset['headers'] = (object) ['X-CRM-Key' => $readKey, 'X-CRM-Subject' => '{{crm_subject}}'];
+                $preset['headers'] = (object) ['X-CRM-Key' => $readKey, 'X-CRM-Subject' => '{{crm_subject}}', 'X-CRM-View' => 'compact'];
             } else {
                 $preset['headers'] = (object) ['X-CRM-Key' => $writeKey, 'Content-Type' => 'application/json'];
                 $preset['json_template'] = (object) ['crm_payload' => '{{crm_payload}}'];

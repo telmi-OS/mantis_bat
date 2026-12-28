@@ -101,12 +101,16 @@ check($remote->data->unrelated === 'keep', 'Unrelated settings preserved');
 
 $modified = clone $tools->curl_presets->crm_project_overview;
 $modified->description = 'Old prose';
+$modified->headers = clone $modified->headers;
+unset($modified->headers->{'X-CRM-View'});
 $tools->curl_presets->crm_project_overview = $modified;
 $phase = 'fail-after-write';
 expectFailure(fn() => $provision('synthetic-ghost'), 'Mock connection dropped');
 $phase = 'success';
 $methods = [];
 check($provision('synthetic-ghost') === 'synthetic-ghost' && $methods === ['GET'], 'Retry after uncertain write detects committed presets');
+check($remote->data->agent_tools->curl_presets->crm_project_overview->headers->{'X-CRM-View'} === 'compact',
+    'Reprovisioning upgrades existing overview headers');
 expectFailure(fn() => $provision('different-ghost'), 'different Ghost');
 $collision = clone $tools->curl_presets->crm_project_overview;
 $collision->url = 'https://other.example.invalid/api.php?action=diary_read';
