@@ -60,7 +60,7 @@ Mantis Bat includes three connectors and eight tools. Each module README covers 
 
 | Tool | What it does |
 | --- | --- |
-| [Mantis Kids Chat](tools/mantis-kids-chat/php/README.md) | Parent-approved one-to-one chat with text, emojis and voice messages in German and English. |
+| [Mantis Kids Chat](tools/mantis-kids-chat/php/README.md) | Self-hostable, parent-approved kids chat: device-encrypted messages, private family cores, and signed federation so friends can connect across instances. One short Hades setup; no Composer, Node, external database, CDN or special ports. |
 | [CRM Core](tools/crm-core/php/README.md) | Manages linked business records and a diary in a private CRM with Ghost read and write presets and JSON import and export. |
 | [RAG Prep](tools/rag-prep/php/README.md) | Extracts text from TXT, text-based PDF, and DOCX files and uses a Ghost to prepare a memory artifact. |
 | [Ghost Eval](tools/ghost-eval/php/README.md) | Runs evaluation suites against a Ghost with configurable RAG and history settings and publishes Markdown reports to group Files. |
